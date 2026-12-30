@@ -1,0 +1,172 @@
+// Игровые данные: SRD 5.1 (CC-BY-4.0), уровни 1–5
+export const ABIL={str:'Сила',dex:'Ловкость',con:'Телосложение',int:'Интеллект',wis:'Мудрость',cha:'Харизма'};
+export const ABS=Object.keys(ABIL);
+export const SKILLS={athletics:['Атлетика','str'],acrobatics:['Акробатика','dex'],sleight:['Ловкость рук','dex'],stealth:['Скрытность','dex'],arcana:['Магия','int'],history:['История','int'],investigation:['Анализ','int'],nature:['Природа','int'],religion:['Религия','int'],animals:['Уход за животными','wis'],insight:['Проницательность','wis'],medicine:['Медицина','wis'],perception:['Внимательность','wis'],survival:['Выживание','wis'],deception:['Обман','cha'],intimidation:['Запугивание','cha'],performance:['Выступление','cha'],persuasion:['Убеждение','cha']};
+export const DTYPES={slashing:'рубящий',piercing:'колющий',bludgeoning:'дробящий',fire:'огонь',cold:'холод',lightning:'молния',thunder:'звук',acid:'кислота',poison:'яд',necrotic:'некротический',radiant:'излучение',force:'силовой',psychic:'психический'};
+export const CONDS={blessed:'Благословлён: +1d4 к атакам и спасброскам',baned:'Проклят: −1d4 к атакам и спасброскам',prone:'Сбит с ног: атакует с помехой, вблизи по нему с преимуществом',restrained:'Опутан: атакует с помехой, по нему с преимуществом',paralyzed:'Парализован: пропускает ход, удар вблизи всегда критический',poisoned:'Отравлен: помеха на атаки и проверки',frightened:'Испуган: помеха на атаки и проверки',asleep:'Спит: пропускает ход до первого урона',laughing:'Хохочет: лежит и пропускает ход',invisible:'Невидим: атакует с преимуществом, по нему с помехой',hidden:'Скрыт: следующая атака с преимуществом, по нему с помехой',dodging:'Уклоняется: атаки по нему с помехой',raging:'В ярости: бонус к урону, вдвое меньше физического урона',reckless:'Безрассуден: атаки по нему с преимуществом',marked:'Помечен: +1d6 урона от метки охотника',guided:'Подсвечен: следующая атака по нему с преимуществом',faerie:'Мерцает: атаки по нему с преимуществом',shielded:'Щит веры: +2 к КД',hasted:'Ускорен: +2 к КД и ещё одна атака',mageshield:'Щит: +5 к КД до своего хода',heroic:'Героизм: временное здоровье каждый ход',guardians:'Духовные стражи: 3d8 врагам вблизи',favor:'Божественная милость: +1d4 излучением',sacred:'Священное оружие: бонус Харизмы к атакам',blurred:'Размыт: атаки по нему с помехой',stunned:'Оглушён: пропускает ход, по нему с преимуществом',turned:'Изгнан: в ужасе бежит',slowed:'Замедлен',noreact:'Без реакций',helped:'Помощь: следующая атака с преимуществом',chilled:'Не может лечиться'};
+export const RACES={
+ human:{n:'Человек',b:{str:1,dex:1,con:1,int:1,wis:1,cha:1},sp:30,f:['+1 ко всем характеристикам']},
+ elf:{n:'Высший эльф',b:{dex:2,int:1},sp:30,sk:['perception'],f:['Тёмное зрение','Наследие фей: преимущество против очарования','Владение Внимательностью'],ears:'long'},
+ dwarf:{n:'Холмовой дварф',b:{con:2,wis:1},sp:25,res:['poison'],hpl:1,f:['Тёмное зрение','Устойчивость к яду','+1 здоровья за уровень']},
+ halfling:{n:'Полурослик',b:{dex:2,cha:1},sp:25,lucky:1,f:['Везучий: переброс единиц на d20','Храбрый: преимущество против испуга']},
+ dragonborn:{n:'Драконорождённый',b:{str:2,cha:1},sp:30,res:['fire'],breath:1,f:['Огненное дыхание раз за отдых','Устойчивость к огню']},
+ gnome:{n:'Скальный гном',b:{int:2,con:1},sp:25,f:['Тёмное зрение','Гномья хитрость: преимущество на спасброски разума от магии']},
+ halfelf:{n:'Полуэльф',b:{cha:2,dex:1,con:1},sp:30,sk:['perception','persuasion'],f:['Тёмное зрение','Два дополнительных навыка'],ears:'mid'},
+ halforc:{n:'Полуорк',b:{str:2,con:1},sp:30,sk:['intimidation'],relent:1,savage:1,f:['Неукротимая стойкость: раз за отдых остаётся с 1 здоровья','Дикие атаки: лишняя кость на крите']},
+ tiefling:{n:'Тифлинг',b:{cha:2,int:1},sp:30,res:['fire'],f:['Тёмное зрение','Устойчивость к огню']}};
+export const BACKS={acolyte:['Послушник',['insight','religion']],criminal:['Преступник',['deception','stealth']],folk:['Народный герой',['animals','survival']],noble:['Благородный',['history','persuasion']],sage:['Мудрец',['arcana','history']],soldier:['Солдат',['athletics','intimidation']],sailor:['Моряк',['athletics','perception']],artist:['Артист',['acrobatics','performance']],hermit:['Отшельник',['medicine','religion']],urchin:['Беспризорник',['sleight','stealth']]};
+const full=[[2],[3],[4,2],[4,3],[4,3,2]],half=[[],[2],[3],[3],[4,2]];
+export const CLASSES={
+ barbarian:{n:'Варвар',hd:12,sv:['str','con'],arr:['str','con','dex','wis','cha','int'],sk:[2,['animals','athletics','intimidation','nature','perception','survival']],eq:['greataxe','handaxe'],sub:'Берсерк',d:'Живучий боец ближнего боя. Впадает в ярость и держит удар.'},
+ bard:{n:'Бард',hd:8,sv:['dex','cha'],arr:['cha','dex','con','wis','int','str'],sk:[3,Object.keys(SKILLS)],eq:['rapier','dagger','leather'],cast:'cha',slots:full,can:[2,2,2,3,3],known:[4,5,6,7,8],sub:'Коллегия знаний',d:'Вдохновляет союзников, лечит и сбивает врагов с толку.'},
+ cleric:{n:'Жрец',hd:8,sv:['wis','cha'],arr:['wis','con','str','cha','dex','int'],sk:[2,['history','insight','medicine','persuasion','religion']],eq:['mace','lightcrossbow','scalemail','shield'],cast:'wis',slots:full,can:[3,3,3,4,4],prep:1,always:['bless','cure','lesserrest','spiritweapon','revivify'],sub:'Домен жизни',d:'Лучший лекарь. Носит броню и бьёт священной магией.'},
+ druid:{n:'Друид',hd:8,sv:['int','wis'],arr:['wis','con','dex','int','cha','str'],sk:[2,['arcana','animals','insight','medicine','nature','perception','religion','survival']],eq:['quarterstaff','sling','leather','shield'],cast:'wis',slots:full,can:[2,2,2,3,3],prep:1,sub:'Круг земли',d:'Маг природы, умеет превращаться в зверя.'},
+ fighter:{n:'Воин',hd:10,sv:['str','con'],arr:['str','con','dex','wis','cha','int'],sk:[2,['acrobatics','animals','athletics','history','insight','intimidation','perception','survival']],eq:['longsword','lightcrossbow','chainmail','shield'],sub:'Чемпион',d:'Простой и надёжный. Лучший выбор для новичка.'},
+ monk:{n:'Монах',hd:8,sv:['str','dex'],arr:['dex','wis','con','str','int','cha'],sk:[2,['acrobatics','athletics','history','insight','religion','stealth']],eq:['shortsword','dart'],sub:'Путь открытой ладони',d:'Быстрые серии ударов без оружия и брони.'},
+ paladin:{n:'Паладин',hd:10,sv:['wis','cha'],arr:['str','cha','con','wis','dex','int'],sk:[2,['athletics','insight','intimidation','medicine','persuasion','religion']],eq:['longsword','javelin','chainmail','shield'],cast:'cha',slots:half,prep:1,half:1,sub:'Клятва преданности',d:'Рыцарь со священной карой и лечением.'},
+ ranger:{n:'Следопыт',hd:10,sv:['str','dex'],arr:['dex','wis','con','str','int','cha'],sk:[3,['animals','athletics','insight','investigation','nature','perception','stealth','survival']],eq:['longbow','shortsword','leather'],cast:'wis',slots:half,known:[0,2,3,3,4],sub:'Охотник',d:'Меткий стрелок и следопыт.'},
+ rogue:{n:'Плут',hd:8,sv:['dex','int'],arr:['dex','con','int','cha','wis','str'],sk:[4,['acrobatics','athletics','deception','insight','intimidation','investigation','perception','performance','persuasion','sleight','stealth']],eq:['rapier','shortbow','leather'],sub:'Вор',d:'Бьёт исподтишка, вскрывает замки и прячется.'},
+ sorcerer:{n:'Чародей',hd:6,sv:['con','cha'],arr:['cha','con','dex','wis','int','str'],sk:[2,['arcana','deception','insight','intimidation','persuasion','religion']],eq:['dagger','lightcrossbow'],cast:'cha',slots:full,can:[4,4,4,5,5],known:[2,3,4,5,6],sub:'Драконья кровь',d:'Врождённая магия и много урона.'},
+ warlock:{n:'Колдун',hd:8,sv:['wis','cha'],arr:['cha','con','dex','wis','int','str'],sk:[2,['arcana','deception','history','intimidation','investigation','nature','religion']],eq:['dagger','lightcrossbow','leather'],cast:'cha',pact:[[1,1],[2,1],[2,2],[2,2],[2,3]],can:[2,2,2,3,3],known:[2,3,4,5,6],sub:'Покровитель Исчадие',d:'Сила от тёмного покровителя, мощный мистический заряд.'},
+ wizard:{n:'Волшебник',hd:6,sv:['int','wis'],arr:['int','con','dex','wis','cha','str'],sk:[2,['arcana','history','insight','investigation','medicine','religion']],eq:['quarterstaff','dagger'],cast:'int',slots:full,can:[3,3,3,4,4],known:[6,8,10,12,14],sub:'Школа воплощения',d:'Самый широкий выбор заклинаний, но хрупкий.'}};
+// Особенности классов: [уровень, id, название, описание]
+export const FEATS={
+ barbarian:[[1,'rage','Ярость','Бонус к урону в ближнем бою и вдвое меньше физического урона'],[1,'unarm','Защита без доспехов','КД = 10 + Ловкость + Телосложение'],[2,'reckless','Безрассудная атака','Преимущество на атаки, но и по тебе бьют с преимуществом'],[2,'danger','Чувство опасности','Преимущество на спасброски Ловкости'],[3,'frenzy','Бешенство','В ярости можно бить бонусным действием'],[5,'extra','Дополнительная атака','Две атаки за действие']],
+ bard:[[1,'inspire','Вдохновение барда','Союзник добавит кость к броску'],[2,'jack','Мастер на все руки','Половина бонуса мастерства ко всем проверкам'],[2,'song','Песнь отдыха','+1d6 лечения на коротком отдыхе'],[3,'expert','Компетентность','Двойной бонус в двух навыках'],[5,'fount','Источник вдохновения','Вдохновение возвращается на коротком отдыхе']],
+ cleric:[[1,'life','Последователь жизни','Лечение сильнее на 2 + уровень заклинания'],[2,'turn','Изгнание нежити','Нежить в страхе бежит'],[2,'preserve','Сохранение жизни','Раздать группе лечение: 5 × уровень'],[5,'destroy','Уничтожение нежити','Слабая нежить гибнет от изгнания']],
+ druid:[[2,'wild','Дикий облик','Превратиться в зверя: его здоровье и когти вместо твоих'],[2,'recover','Естественное восстановление','Вернуть ячейки на коротком отдыхе']],
+ fighter:[[1,'style','Боевой стиль: Дуэлянт','+2 к урону одноручным оружием'],[1,'wind','Второе дыхание','Вылечить себе 1d10 + уровень'],[2,'surge','Всплеск действий','Ещё одно действие в этот ход'],[3,'champ','Улучшенный критический удар','Крит на 19 и 20'],[5,'extra','Дополнительная атака','Две атаки за действие']],
+ monk:[[1,'martial','Боевые искусства','Бонусный удар рукой после атаки'],[1,'unarm','Защита без доспехов','КД = 10 + Ловкость + Мудрость'],[2,'flurry','Шквал ударов','1 ци: два удара руками бонусным действием'],[2,'patient','Терпеливая оборона','1 ци: уклонение бонусным действием'],[2,'stepwind','Поступь ветра','1 ци: безопасный отход бонусным действием'],[3,'openhand','Открытая ладонь','Шквал ударов может сбить с ног'],[5,'extra','Дополнительная атака','Две атаки за действие'],[5,'stun','Ошеломляющий удар','1 ци при попадании: попытка оглушить']],
+ paladin:[[1,'lay','Наложение рук','Запас лечения: 5 × уровень'],[2,'style','Боевой стиль: Дуэлянт','+2 к урону одноручным оружием'],[2,'smite','Божественная кара','Потратить ячейку при попадании: +2d8 излучением'],[3,'sacredw','Священное оружие','Харизма к броскам атаки на бой'],[5,'extra','Дополнительная атака','Две атаки за действие']],
+ ranger:[[1,'explorer','Исследователь природы','Преимущество на Выживание'],[2,'archery','Боевой стиль: Стрельба','+2 к атакам дальним оружием'],[3,'colossus','Убийца колоссов','+1d8 урона раненому врагу раз за ход'],[5,'extra','Дополнительная атака','Две атаки за действие']],
+ rogue:[[1,'sneak','Скрытая атака','Доп. урон при преимуществе или когда рядом с целью союзник'],[1,'expert','Компетентность','Двойной бонус в двух навыках'],[2,'cunning','Хитрое действие','Спрятаться или отойти бонусным действием'],[5,'uncanny','Невероятное уклонение','Раз за раунд урон от атаки вдвое меньше']],
+ sorcerer:[[1,'draconic','Драконья стойкость','КД 13 + Ловкость и +1 здоровья за уровень'],[3,'quick','Ускоренное заклинание','2 очка чародейства: заклинание бонусным действием'],[3,'twin','Удвоенное заклинание','Очки чародейства: заклинание по двум целям']],
+ warlock:[[1,'fiend','Благословение тёмного','Временное здоровье за убийство'],[2,'agon','Мучительный взрыв','Харизма к урону мистического заряда']],
+ wizard:[[1,'arcrec','Магическое восстановление','Вернуть ячейки на коротком отдыхе'],[2,'sculpt','Лепка заклинаний','Твои взрывы не задевают союзников']]};
+// оружие: dice, тип, свойства f фехтовальное, r дальнобойное, h двуручное, t метательное, l лёгкое
+export const ITEMS={
+ dagger:{n:'Кинжал',k:'w',d:'1d4',t:'piercing',p:'flt',$:2},shortsword:{n:'Короткий меч',k:'w',d:'1d6',t:'piercing',p:'fl',$:10},longsword:{n:'Длинный меч',k:'w',d:'1d8',t:'slashing',p:'',$:15},rapier:{n:'Рапира',k:'w',d:'1d8',t:'piercing',p:'f',$:25},greatsword:{n:'Двуручный меч',k:'w',d:'2d6',t:'slashing',p:'h',$:50},greataxe:{n:'Секира',k:'w',d:'1d12',t:'slashing',p:'h',$:30},handaxe:{n:'Ручной топор',k:'w',d:'1d6',t:'slashing',p:'lt',$:5},mace:{n:'Булава',k:'w',d:'1d6',t:'bludgeoning',p:'',$:5},warhammer:{n:'Боевой молот',k:'w',d:'1d8',t:'bludgeoning',p:'',$:15},quarterstaff:{n:'Боевой посох',k:'w',d:'1d6',t:'bludgeoning',p:'',$:1},javelin:{n:'Метательное копьё',k:'w',d:'1d6',t:'piercing',p:'t',$:1},shortbow:{n:'Короткий лук',k:'w',d:'1d6',t:'piercing',p:'rh',$:25},longbow:{n:'Длинный лук',k:'w',d:'1d8',t:'piercing',p:'rh',$:50},lightcrossbow:{n:'Лёгкий арбалет',k:'w',d:'1d8',t:'piercing',p:'rh',$:25},sling:{n:'Праща',k:'w',d:'1d4',t:'bludgeoning',p:'r',$:1},dart:{n:'Дротики',k:'w',d:'1d4',t:'piercing',p:'fr',$:1},
+ sword1:{n:'Длинный меч +1',k:'w',d:'1d8',t:'slashing',p:'',m:1,$:500,rare:1},dagger1:{n:'Кинжал +1',k:'w',d:'1d4',t:'piercing',p:'flt',m:1,$:450,rare:1},bow1:{n:'Длинный лук +1',k:'w',d:'1d8',t:'piercing',p:'rh',m:1,$:500,rare:1},axe1:{n:'Секира +1',k:'w',d:'1d12',t:'slashing',p:'h',m:1,$:500,rare:1},rapier1:{n:'Рапира +1',k:'w',d:'1d8',t:'piercing',p:'f',m:1,$:500,rare:1},mace1:{n:'Булава +1',k:'w',d:'1d6',t:'bludgeoning',p:'',m:1,$:450,rare:1},staff1:{n:'Посох силы +1',k:'w',d:'1d6',t:'bludgeoning',p:'',m:1,$:500,rare:1},flametongue:{n:'Пламенный меч',k:'w',d:'1d8',t:'slashing',p:'',x:['2d6','fire'],$:5000,rare:2},
+ leather:{n:'Кожаный доспех',k:'a',ac:11,mx:9,$:10},studded:{n:'Проклёпанная кожа',k:'a',ac:12,mx:9,$:45},scalemail:{n:'Чешуйчатый доспех',k:'a',ac:14,mx:2,$:50},breastplate:{n:'Кираса',k:'a',ac:14,mx:2,$:400},halfplate:{n:'Полулаты',k:'a',ac:15,mx:2,$:750},chainmail:{n:'Кольчуга',k:'a',ac:16,mx:0,$:75},splint:{n:'Наборный доспех',k:'a',ac:17,mx:0,$:200},plate:{n:'Латы',k:'a',ac:18,mx:0,$:1500},
+ shield:{n:'Щит',k:'s',ac:2,$:10},shield1:{n:'Щит +1',k:'s',ac:3,$:600,rare:1},
+ potion:{n:'Зелье лечения',k:'p',heal:'2d4+2',$:50},potion2:{n:'Зелье большого лечения',k:'p',heal:'4d4+4',$:150,rare:1},
+ ringprot:{n:'Кольцо защиты',k:'r',ac:1,sv:1,$:3000,rare:2},cloak:{n:'Плащ защиты',k:'r',ac:1,sv:1,$:2500,rare:1},
+ torch:{n:'Факел',k:'g',$:1},rope:{n:'Верёвка',k:'g',$:1},thieves:{n:'Воровские инструменты',k:'g',$:25},gem:{n:'Самоцвет',k:'g',$:50},scrollrev:{n:'Свиток возрождения',k:'c',spell:'revivify',$:500,rare:1}};
+export const PROF_ARMOR={barbarian:['leather','studded','scalemail','breastplate','halfplate','shield'],bard:['leather','studded'],cleric:['leather','studded','scalemail','breastplate','halfplate','chainmail','splint','plate','shield'],druid:['leather','studded','shield'],fighter:'*',monk:[],paladin:'*',ranger:['leather','studded','scalemail','breastplate','halfplate','shield'],rogue:['leather','studded'],sorcerer:[],warlock:['leather','studded'],wizard:[]};
+// Заклинания. t: atk|save|heal|buff|auto|util ; c: A/B/R ; g: цель foe|ally|self|foes ; n: число целей (0 = все)
+const S=(n,l,c,t,g,o,d)=>({n,l,c,t,g,...o,d});
+export const SPELLS={
+ firebolt:S('Огненный снаряд',0,'A','atk','foe',{dm:'1d10',dt:'fire',cl:'sorcerer wizard'},'Щёлкаешь пальцами, и сгусток пламени летит в цель'),
+ frostray:S('Луч холода',0,'A','atk','foe',{dm:'1d8',dt:'cold',cd:'slowed',cl:'sorcerer wizard'},'Из ладони бьёт ледяной луч и сковывает ноги врагу'),
+ eldritch:S('Мистический заряд',0,'A','atk','foe',{dm:'1d10',dt:'force',beams:1,cl:'warlock'},'Трескучий луч тёмной силы. С 5 уровня лучей два'),
+ sacredflame:S('Священное пламя',0,'A','save','foe',{sv:'dex',dm:'1d8',dt:'radiant',cl:'cleric'},'На врага падает столб небесного огня, щит не поможет'),
+ mockery:S('Злая насмешка',0,'A','save','foe',{sv:'wis',dm:'1d4',dt:'psychic',cd:'helpless',cl:'bard'},'Оскорбляешь врага так, что болит. Его следующая атака с помехой'),
+ poisonspray:S('Ядовитые брызги',0,'A','save','foe',{sv:'con',dm:'1d12',dt:'poison',near:1,cl:'druid sorcerer warlock wizard'},'Выдыхаешь облако яда прямо в лицо врагу'),
+ shocking:S('Электрошок',0,'A','atk','foe',{dm:'1d8',dt:'lightning',near:1,cd:'noreact',cl:'sorcerer wizard'},'Касаешься врага рукой с молнией, он теряет реакцию'),
+ acidsplash:S('Брызги кислоты',0,'A','save','foe',{sv:'dex',dm:'1d6',dt:'acid',mt:2,cl:'sorcerer wizard'},'Швыряешь пузырь кислоты, может задеть двоих'),
+ chill:S('Леденящее касание',0,'A','atk','foe',{dm:'1d8',dt:'necrotic',cd:'chilled',cl:'sorcerer warlock wizard'},'Призрачная рука хватает врага, он не может лечиться'),
+ produceflame:S('Сотворение пламени',0,'A','atk','foe',{dm:'1d8',dt:'fire',cl:'druid'},'Огонёк в ладони светит, а потом летит во врага'),
+ light:S('Свет',0,'A','util','self',{cl:'bard cleric sorcerer wizard'},'Предмет светится как факел'),
+ magehand:S('Волшебная рука',0,'A','util','self',{cl:'bard sorcerer warlock wizard'},'Призрачная рука берёт и двигает мелкие предметы'),
+ minorill:S('Малая иллюзия',0,'A','util','self',{cl:'bard sorcerer warlock wizard'},'Создаёшь звук или неподвижный образ'),
+ druidcraft:S('Искусство друидов',0,'A','util','self',{cl:'druid'},'Мелкие чудеса природы: цветок, запах, погода'),
+ thaum:S('Чудотворство',0,'A','util','self',{cl:'cleric'},'Громовой голос, дрожь земли, мигание огней'),
+ missile:S('Волшебная стрела',1,'A','auto','foe',{dm:'1d4+1',dt:'force',darts:3,cl:'sorcerer wizard'},'Три светящиеся стрелы. Попадают всегда'),
+ burning:S('Огненные ладони',1,'A','save','foes',{sv:'dex',dm:'3d6',dt:'fire',up:'1d6',half:1,near:1,mt:3,cl:'sorcerer wizard'},'Складываешь ладони веером, и пламя жжёт до трёх врагов рядом'),
+ cure:S('Лечение ран',1,'A','heal','ally',{dm:'1d8',up:'1d8',cl:'bard cleric druid paladin ranger'},'Касаешься раненого, и раны затягиваются'),
+ healword:S('Лечащее слово',1,'B','heal','ally',{dm:'1d4',up:'1d4',cl:'bard cleric druid'},'Одно слово издалека поднимает товарища, бонусным действием'),
+ bless:S('Благословение',1,'A','buff','ally',{cd:'blessed',mt:3,con:1,cl:'cleric paladin'},'До трёх союзников: +1d4 к атакам и спасброскам'),
+ bane:S('Порча',1,'A','save','foes',{sv:'cha',cd:'baned',mt:3,con:1,cl:'bard cleric'},'До трёх врагов: −1d4 к атакам и спасброскам'),
+ shieldsp:S('Щит',1,'R','react','self',{cl:'sorcerer wizard'},'Срабатывает сам, когда спасёт от удара: +5 к КД до твоего хода'),
+ rebuke:S('Адское возмездие',1,'R','react','self',{dm:'2d10',dt:'fire',cl:'warlock'},'Срабатывает сам, когда тебя ранили: обидчика охватывает пламя'),
+ magearmor:S('Доспехи мага',1,'A','buff','self',{cl:'sorcerer wizard'},'КД 13 + Ловкость до долгого отдыха'),
+ sleep:S('Усыпление',1,'A','sleep','foes',{dm:'5d8',up:'2d8',mt:0,cl:'bard sorcerer wizard'},'Усыпляет самых слабых врагов на сумму броска здоровья'),
+ thunderwave:S('Волна грома',1,'A','save','foes',{sv:'con',dm:'2d8',dt:'thunder',up:'1d8',half:1,near:1,mt:0,cl:'bard druid sorcerer wizard'},'Хлопок грома бьёт всех врагов вблизи'),
+ guidingbolt:S('Направляющий снаряд',1,'A','atk','foe',{dm:'4d6',dt:'radiant',up:'1d6',cd:'guided',cl:'cleric'},'Вспышка света. Следующая атака по цели с преимуществом'),
+ inflict:S('Нанесение ран',1,'A','atk','foe',{dm:'3d10',dt:'necrotic',up:'1d10',near:1,cl:'cleric'},'Касание, от которого плоть чернеет'),
+ mark:S('Метка охотника',1,'B','buff','foe',{cd:'marked',con:1,cl:'ranger'},'Помечаешь добычу: +1d6 урона каждой твоей атакой'),
+ faeriefire:S('Огонь фей',1,'A','save','foes',{sv:'dex',cd:'faerie',mt:0,con:1,cl:'bard druid'},'Враги светятся, и все бьют по ним с преимуществом'),
+ entangle:S('Опутывание',1,'A','save','foes',{sv:'str',cd:'restrained',mt:3,con:1,cl:'druid'},'Из земли лезут корни и хватают до трёх врагов'),
+ shieldfaith:S('Щит веры',1,'B','buff','ally',{cd:'shielded',con:1,cl:'cleric paladin'},'Мерцающее поле даёт союзнику +2 к КД'),
+ heroism:S('Героизм',1,'A','buff','ally',{cd:'heroic',con:1,cl:'bard paladin'},'Союзник бесстрашен и каждый ход получает временное здоровье'),
+ favor:S('Божественная милость',1,'B','buff','self',{cd:'favor',con:1,cl:'paladin'},'Твоё оружие сияет: +1d4 урона излучением'),
+ laughter:S('Жуткий смех',1,'A','save','foe',{sv:'wis',cd:'laughing',con:1,cl:'bard wizard'},'Враг валится от хохота и пропускает ходы'),
+ charm:S('Очарование личности',1,'A','util','foe',{cl:'bard druid sorcerer warlock wizard'},'Собеседник час считает тебя другом'),
+ detect:S('Обнаружение магии',1,'A','util','self',{cl:'bard cleric druid paladin ranger sorcerer wizard'},'Видишь ауры магии вокруг'),
+ disguise:S('Маскировка',1,'A','util','self',{cl:'bard sorcerer wizard'},'Меняешь облик на час'),
+ comprehend:S('Понимание языков',1,'A','util','self',{cl:'bard sorcerer warlock wizard'},'Понимаешь любую речь и письмо'),
+ speakanimals:S('Разговор с животными',1,'A','util','self',{cl:'bard druid ranger'},'Звери понимают тебя, а ты их'),
+ scorching:S('Палящий луч',2,'A','atk','foe',{dm:'2d6',dt:'fire',rays:3,cl:'sorcerer wizard'},'Три огненных луча, каждый со своим броском'),
+ misty:S('Туманный шаг',2,'B','buff','self',{far:1,cl:'sorcerer warlock wizard'},'Исчезаешь в дымке и безопасно оказываешься на дистанции'),
+ holdperson:S('Удержание личности',2,'A','save','foe',{sv:'wis',cd:'paralyzed',con:1,hum:1,cl:'bard cleric druid sorcerer warlock wizard'},'Гуманоид застывает. Удары вблизи по нему критические'),
+ invis:S('Невидимость',2,'A','buff','ally',{cd:'invisible',con:1,cl:'bard sorcerer warlock wizard'},'Союзник невидим, пока не атакует'),
+ spiritweapon:S('Духовное оружие',2,'B','spirit','foe',{dm:'1d8',dt:'force',cl:'cleric'},'Парящий клинок бьёт каждый ход бонусным действием'),
+ shatter:S('Дребезги',2,'A','save','foes',{sv:'con',dm:'3d8',dt:'thunder',up:'1d8',half:1,mt:3,cl:'bard sorcerer warlock wizard'},'Болезненный звон разрывает до трёх врагов'),
+ lesserrest:S('Малое восстановление',2,'A','cure','ally',{cl:'bard cleric druid paladin ranger'},'Снимает яд, паралич и болезнь'),
+ aid:S('Подмога',2,'A','aid','ally',{mt:3,cl:'cleric paladin'},'Трём союзникам +5 здоровья до отдыха'),
+ moonbeam:S('Лунный луч',2,'A','save','foes',{sv:'con',dm:'2d10',dt:'radiant',up:'1d10',half:1,mt:2,con:1,cl:'druid'},'Столб лунного света обжигает врагов'),
+ web:S('Паутина',2,'A','save','foes',{sv:'dex',cd:'restrained',mt:4,con:1,cl:'sorcerer wizard'},'Липкая сеть опутывает до четырёх врагов'),
+ blur:S('Размытый образ',2,'A','buff','self',{cd:'blurred',con:1,cl:'sorcerer wizard'},'Твой силуэт дрожит, по тебе бьют с помехой'),
+ suggestion:S('Внушение',2,'A','util','foe',{con:1,cl:'bard sorcerer warlock wizard'},'Убеждаешь существо сделать разумную на слух вещь'),
+ pass:S('Бесследное передвижение',2,'A','util','self',{con:1,cl:'druid ranger'},'Группа получает +10 к Скрытности'),
+ fireball:S('Огненный шар',3,'A','save','foes',{sv:'dex',dm:'8d6',dt:'fire',up:'1d6',half:1,mt:0,cl:'sorcerer wizard'},'Бусинка света расцветает рёвом пламени. Все враги'),
+ lbolt:S('Молния',3,'A','save','foes',{sv:'dex',dm:'8d6',dt:'lightning',up:'1d6',half:1,mt:4,cl:'sorcerer wizard'},'Молния прошивает линию из четырёх врагов'),
+ masshealword:S('Множественное лечащее слово',3,'B','heal','ally',{dm:'1d4',up:'1d4',mt:6,cl:'cleric'},'Лечит до шести союзников одним словом'),
+ haste:S('Ускорение',3,'A','buff','ally',{cd:'hasted',con:1,cl:'sorcerer wizard'},'Союзник получает +2 к КД и ещё одну атаку каждый ход'),
+ guardians:S('Духовные стражи',3,'A','buff','self',{cd:'guardians',con:1,cl:'cleric'},'Духи кружат рядом и ранят каждого врага вблизи'),
+ calllight:S('Призыв молнии',3,'A','save','foes',{sv:'dex',dm:'3d10',dt:'lightning',up:'1d10',half:1,mt:2,con:1,cl:'druid'},'Туча бьёт молнией по двум врагам'),
+ vampiric:S('Касание вампира',3,'A','atk','foe',{dm:'3d6',dt:'necrotic',up:'1d6',near:1,drain:1,con:1,cl:'warlock wizard'},'Вытягиваешь жизнь: лечишься на половину урона'),
+ hypnotic:S('Гипнотический узор',3,'A','save','foes',{sv:'wis',cd:'asleep',mt:0,con:1,cl:'bard sorcerer warlock wizard'},'Узор света завораживает врагов до первого удара'),
+ revivify:S('Возрождение',3,'A','revive','ally',{cl:'cleric paladin'},'Возвращает недавно погибшего с 1 здоровья'),
+ fly:S('Полёт',3,'A','util','ally',{con:1,cl:'sorcerer warlock wizard'},'Существо летает 10 минут'),
+ dispel:S('Рассеивание магии',3,'A','util','self',{cl:'bard cleric druid paladin sorcerer warlock wizard'},'Снимает чары с предмета или существа')};
+for(const k in SPELLS)SPELLS[k].cl=SPELLS[k].cl.split(' ');
+export const XPL=[0,300,900,2700,6500];
+// порог опыта на героя: лёгкий, средний, тяжёлый
+export const XPT=[[25,50,75],[50,100,150],[75,150,225],[125,250,375],[250,500,750]];
+// Монстры: art — рисунок, s — характеристики str dex con int wis cha
+const M=(n,cr,xp,ac,hp,art,s,at,o={})=>({n,cr,xp,ac,hp,art,s,at,...o});
+const a=(n,h,d,t,o={})=>({n,h,d,t,...o});
+export const MON={
+ rat:M('Гигантская крыса',.125,25,12,7,'rat',[7,15,11,2,10,4],[a('Укус',4,'1d4+2','piercing')],{pack:1}),
+ kobold:M('Кобольд',.125,25,12,5,'kobold',[7,15,9,8,7,8],[a('Кинжал',4,'1d4+2','piercing'),a('Праща',4,'1d4+2','bludgeoning',{r:1})],{pack:1}),
+ bandit:M('Разбойник',.125,25,12,11,'bandit',[11,12,12,10,10,10],[a('Ятаган',3,'1d6+1','slashing'),a('Арбалет',3,'1d8+1','piercing',{r:1})],{hum:1}),
+ cultist:M('Культист',.125,25,12,9,'cultist',[11,12,10,10,11,10],[a('Ятаган',3,'1d6+1','slashing')],{hum:1}),
+ guard:M('Стражник',.125,25,16,11,'guard',[13,12,12,10,11,10],[a('Копьё',3,'1d6+1','piercing')],{hum:1}),
+ goblin:M('Гоблин',.25,50,15,7,'goblin',[8,14,10,10,8,8],[a('Ятаган',4,'1d6+2','slashing'),a('Короткий лук',4,'1d6+2','piercing',{r:1})],{hum:1}),
+ skeleton:M('Скелет',.25,50,13,13,'skeleton',[10,14,15,6,8,5],[a('Короткий меч',4,'1d6+2','piercing'),a('Короткий лук',4,'1d6+2','piercing',{r:1})],{und:1,vul:['bludgeoning'],imm:['poison']}),
+ zombie:M('Зомби',.25,50,8,22,'zombie',[13,6,16,3,6,5],[a('Удар',3,'1d6+1','bludgeoning')],{und:1,imm:['poison'],fort:1}),
+ wolf:M('Волк',.25,50,13,11,'wolf',[12,15,12,3,12,6],[a('Укус',4,'2d4+2','piercing',{sv:['str',11,'prone']})],{pack:1}),
+ orc:M('Орк',.5,100,13,15,'orc',[16,12,16,7,11,10],[a('Секира',5,'1d12+3','slashing'),a('Метательное копьё',5,'1d6+3','piercing',{r:1})],{hum:1}),
+ hobgoblin:M('Хобгоблин',.5,100,18,11,'hobgoblin',[13,12,12,10,10,9],[a('Длинный меч',3,'1d8+1','slashing'),a('Длинный лук',3,'1d8+1','piercing',{r:1})],{hum:1,martial:1}),
+ shadow:M('Тень',.5,100,12,16,'wraith',[6,14,13,6,10,8],[a('Вытягивание силы',4,'2d6+2','necrotic')],{und:1,vul:['radiant'],res:['acid','cold','fire','lightning','thunder','slashing','piercing','bludgeoning'],imm:['necrotic','poison']}),
+ thug:M('Головорез',.5,100,11,32,'bandit',[15,11,14,10,10,11],[a('Булава',4,'1d6+2','bludgeoning'),a('Арбалет',2,'1d10','piercing',{r:1})],{mu:2,pack:1,hum:1}),
+ bugbear:M('Багбир',1,200,16,27,'bugbear',[15,14,13,8,11,9],[a('Моргенштерн',4,'2d8+2','piercing')],{hum:1}),
+ direwolf:M('Лютоволк',1,200,14,37,'wolf',[17,15,15,3,12,7],[a('Укус',5,'2d6+3','piercing',{sv:['str',13,'prone']})],{pack:1}),
+ ghoul:M('Гуль',1,200,12,22,'ghoul',[13,15,10,7,10,6],[a('Когти',4,'2d4+2','slashing',{sv:['con',10,'paralyzed']})],{und:1,imm:['poison']}),
+ spider:M('Гигантский паук',1,200,14,26,'spider',[14,16,12,2,11,4],[a('Ядовитый укус',5,'1d8+3','piercing',{sv:['con',11,null,'2d8','poison']})]),
+ animarmor:M('Живой доспех',1,200,18,33,'knight',[14,11,13,1,3,1],[a('Удар',4,'1d6+2','bludgeoning')],{mu:2,imm:['poison','psychic'],con:1}),
+ ogre:M('Огр',2,450,11,59,'ogre',[19,8,16,5,7,7],[a('Дубина',6,'2d8+4','bludgeoning'),a('Копьё',6,'2d6+4','piercing',{r:1})]),
+ cube:M('Студенистый куб',2,450,6,84,'ooze',[14,3,20,1,6,1],[a('Ложноножка',4,'3d6','acid')]),
+ captain:M('Главарь разбойников',2,450,15,65,'captain',[15,16,14,14,11,14],[a('Ятаган',5,'1d6+3','slashing'),a('Метательный кинжал',5,'1d4+3','piercing',{r:1})],{mu:3,hum:1}),
+ fanatic:M('Фанатик культа',2,450,13,33,'cultist',[11,14,12,10,13,14],[a('Кинжал',4,'1d4+2','piercing'),a('Священное пламя',0,'1d8','radiant',{r:1,only:['dex',11]}),a('Нанесение ран',3,'3d10','necrotic',{lim:2})],{hum:1}),
+ mimic:M('Мимик',2,450,12,58,'mimic',[17,12,15,5,13,8],[a('Ложноножка',5,'1d8+3','bludgeoning',{sv:['str',13,'restrained']}),a('Укус',5,'1d8+3','piercing')],{imm:['acid']}),
+ gargoyle:M('Горгулья',2,450,15,52,'gargoyle',[15,11,16,6,11,7],[a('Когти',4,'1d6+2','slashing')],{mu:2,imm:['poison'],res:['slashing','piercing','bludgeoning']}),
+ ghast:M('Гаст',2,450,13,36,'ghoul',[16,17,10,11,10,8],[a('Когти',5,'2d6+3','slashing',{sv:['con',10,'paralyzed']})],{und:1,imm:['poison'],res:['necrotic']}),
+ owlbear:M('Совомедведь',3,700,13,59,'owlbear',[20,12,17,3,12,7],[a('Клюв и когти',7,'2d8+5','slashing')],{mu:2}),
+ werewolf:M('Вервольф',3,700,12,58,'wolf',[15,13,14,10,11,10],[a('Когти',4,'2d4+2','slashing')],{mu:2,hum:1,res:['slashing','piercing','bludgeoning']}),
+ minotaur:M('Минотавр',3,700,14,76,'minotaur',[18,11,16,6,16,9],[a('Секира',6,'2d12+4','slashing'),a('Удар рогами',6,'4d8+4','piercing',{rec:5,sv:['str',14,'prone']})]),
+ mummy:M('Мумия',3,700,11,58,'mummy',[16,8,15,6,10,12],[a('Гниющий кулак',5,'4d6+3','necrotic')],{und:1,vul:['fire'],res:['slashing','piercing','bludgeoning'],imm:['necrotic','poison']}),
+ wight:M('Умертвие',3,700,14,45,'skeleton',[15,14,16,10,13,15],[a('Длинный меч',4,'1d8+2','slashing'),a('Длинный лук',4,'1d8+2','piercing',{r:1})],{mu:2,und:1,imm:['poison'],res:['necrotic','slashing','piercing','bludgeoning']}),
+ knight:M('Рыцарь',3,700,18,52,'knight',[16,11,14,11,11,15],[a('Двуручный меч',5,'2d6+3','slashing'),a('Арбалет',2,'1d10','piercing',{r:1})],{mu:2,hum:1}),
+ veteran:M('Ветеран',3,700,17,58,'guard',[16,13,14,10,11,10],[a('Длинный меч',5,'1d8+3','slashing'),a('Арбалет',3,'1d10+1','piercing',{r:1})],{mu:2,hum:1}),
+ ghost:M('Призрак',4,1100,11,45,'wraith',[7,13,10,10,12,17],[a('Иссушающее касание',5,'4d6+3','necrotic'),a('Ужасный лик',0,'0','psychic',{r:1,rec:5,only:['wis',13],cd:'frightened',all:1})],{und:1,res:['acid','fire','lightning','thunder','slashing','piercing','bludgeoning'],imm:['cold','necrotic','poison']}),
+ troll:M('Тролль',5,1800,15,84,'troll',[18,13,20,7,9,7],[a('Когти',7,'2d6+4','slashing')],{mu:3,regen:10}),
+ hillgiant:M('Холмовой великан',5,1800,13,105,'ogre',[21,8,19,5,9,6],[a('Дубина',8,'3d8+5','bludgeoning'),a('Валун',8,'3d10+5','bludgeoning',{r:1})],{mu:2}),
+ gladiator:M('Гладиатор',5,1800,16,112,'captain',[18,15,16,10,12,15],[a('Копьё',7,'2d6+4','piercing')],{mu:3,hum:1}),
+ vampspawn:M('Порождение вампира',5,1800,15,82,'vampire',[16,16,16,11,10,12],[a('Когти',6,'2d4+3','slashing'),a('Укус',6,'3d6+3','necrotic',{heal:1})],{mu:2,und:1,regen:10,res:['necrotic','slashing','piercing','bludgeoning']}),
+ mage:M('Маг',6,2300,15,40,'mage',[9,14,11,17,12,11],[a('Огненный снаряд',6,'2d10','fire',{r:1}),a('Огненный шар',0,'8d6','fire',{r:1,only:['dex',14],half:1,all:1,lim:1}),a('Конус холода',0,'6d8','cold',{r:1,only:['con',14],half:1,all:1,lim:1})],{hum:1}),
+ youngwhite:M('Молодой белый дракон',6,2300,17,133,'dragon',[18,10,18,6,11,12],[a('Укус и когти',7,'2d6+4','slashing'),a('Ледяное дыхание',0,'10d8','cold',{r:1,only:['con',15],half:1,all:1,rec:5})],{mu:3,imm:['cold'],col:'#a9c3cc'}),
+ wyrmred:M('Красный дракончик',4,1100,17,75,'dragon',[19,10,17,12,11,15],[a('Укус',6,'1d10+4','piercing'),a('Огненное дыхание',0,'7d6','fire',{r:1,only:['dex',13],half:1,all:1,rec:5})],{imm:['fire'],col:'#a33a26'}),
+ wyrmgreen:M('Зелёный дракончик',2,450,17,38,'dragon',[15,12,13,14,11,13],[a('Укус',4,'1d10+2','piercing'),a('Ядовитое дыхание',0,'6d6','poison',{r:1,only:['con',11],half:1,all:1,rec:5})],{imm:['poison'],col:'#4f7a46'})};
+export const HNAMES=['Торвин','Илария','Грымза','Савелий','Мирра','Одрик','Кассия','Борн','Лютик-Обух','Фенна','Зорг','Элдрин','Веспера','Дуб','Рагна','Тиллиус','Нокс','Агата','Хелм','Искра'];
