@@ -1,4 +1,4 @@
-import {MON,SPELLS,ITEMS,CLASSES,RACES,FEATS,CONDS,XPT,DTYPES,ABIL} from './data.js';
+import {MON,SPELLS,ITEMS,CLASSES,RACES,FEATS,CONDS,XPT,SKILLS,DTYPES,ABIL} from './data.js';
 import * as R from './rules.js';
 let noNext=0; // автопилот сам управляет очередью
 const {rnd,roll,pb,hm,has,mod}=R;
@@ -270,7 +270,7 @@ function feat(g,h,u,def,t){const id=def.id;spend(u,def.c);const say1=x=>say(g,x)
   else if(id==='sorcslot'){h.res.sorc-=2;h.slots[0]++}}
 // Своя идея: мастер (или запасные правила) выдаёт ruling
 export function improvise(g,h,text,rl,o={}){const c=g.combat,u=cur(g);if(!u||u.id!==h.id||!u.t.a||h.hp<=0)return;u.t.a=0;if(o.duo){c.combo=c.round;const v=c.units[o.duo];if(v)v.react=0}const f=foes(g);const low=(rl.target||'').toLowerCase().trim();const fr=!o.duo&&low&&allies(g).find(x=>x!==u&&(hero(g,x).name.toLowerCase()===low||low.length>3&&hero(g,x).name.toLowerCase().includes(low)));const t=fr||f.find(x=>x.name.toLowerCase()===(rl.target||'').toLowerCase())||f.find(x=>(rl.target||'').toLowerCase().includes(x.name.toLowerCase().split(' ')[0]))||f[0];
-  let ok=true;const dc=Math.max(5,Math.min(25,rl.dc||12));if(rl.skill){const d=d20(h,o.duo?1:Math.sign(rl.adv||0)||(C(u,'poisoned')||C(u,'frightened')?-1:0)),m=o.duo?Math.max(R.skillMod(h,rl.skill),R.skillMod(g.heroes[o.duo],rl.skill)):R.skillMod(h,rl.skill);ok=d.v===20||d.v!==1&&d.v+m>=dc;g.emit({t:'roll',who:u.id,label:rl.label||'Проверка',rolls:d.r,pick:d.v,mod:m,total:d.v+m,dc,ok,crit:d.v===20?1:0,fumble:d.v===1?1:0});
+  let ok=true;const dc=Math.max(5,Math.min(25,rl.dc||12));if(rl.skill&&!SKILLS[rl.skill]&&!ABIL[rl.skill])rl.skill=AB.find(k=>String(rl.skill).toLowerCase().startsWith(k))||'athletics';if(rl.skill){const d=d20(h,o.duo?1:Math.sign(rl.adv||0)||(C(u,'poisoned')||C(u,'frightened')?-1:0)),m=o.duo?Math.max(R.skillMod(h,rl.skill),R.skillMod(g.heroes[o.duo],rl.skill)):R.skillMod(h,rl.skill);ok=d.v===20||d.v!==1&&d.v+m>=dc;g.emit({t:'roll',who:u.id,label:rl.label||'Проверка',rolls:d.r,pick:d.v,mod:m,total:d.v+m,dc,ok,crit:d.v===20?1:0,fumble:d.v===1?1:0});
     if(d.v===20||d.v===1)g.moment(d.v===20?'Гениальная импровизация':'План был надёжный',`${h.name}: «${text}». ${ok?rl.success:rl.fail}`,u.id)}
   g.say({k:'dm',text:ok?rl.success||'Получилось.':rl.fail||'Не вышло.'});
   if(ok&&t){const dice=fr?{small:'1d4',medium:'1d6',big:'2d6'}[rl.damage]:o.duo?{small:'2d8',medium:'3d8',big:'4d10'}[rl.damage]||'2d8':{small:'1d10',medium:'2d10',big:'4d10'}[rl.damage];const T=rl.area&&!fr?f.slice(0,3):[t];if(dice)for(const x of T)dmg(g,x,roll(dice).t,DTYPES[rl.dtype]?rl.dtype:'bludgeoning',{src:u.id});const cd=['prone','restrained','frightened','poisoned','stunned'].includes(rl.condition)?rl.condition:null;if(cd)for(const x of T)if(x.hp>0)add(x,cd,cd==='stunned'?{till:'src',src:u.id}:cd==='restrained'?{act:'str',dc:12}:cd==='prone'?{}:{n:2})
