@@ -6,7 +6,7 @@ export const CFG={len:'evening',tones:['Юмор и стёб','Эпик'],wish:'
 export const SHOP={potion:{n:'Зелье лечения',c:1,d:'Ляжет в сумку до следующей игры'},gear:{n:'Необычная вещь',c:3,d:'Случайный волшебный предмет'},gold:{n:'Золотая рамка',c:2,d:'Портрет героя в золоте'},fire:{n:'Огненная рамка',c:2,d:'Портрет в живом пламени'},frost:{n:'Ледяная рамка',c:2,d:'Портрет в инее'},dress:{n:'Новый наряд',c:3,d:'Опиши одежду, и героя перерисуют'}};
 export function fresh(code,host){return{v:1,code,host,phase:'lobby',cfg:{...CFG,tones:[...CFG.tones]},heroes:{},players:{},scene:{place:'',art:'tavern',mood:'calm',night:true,safe:true},log:[],lid:0,ev:[],eid:0,prompt:null,acts:{},combat:null,stash:{gold:0,items:[]},album:[],story:{bible:null,chron:[],turn:0},secrets:{},pause:null,vote:null,ai:'',coins:0,queue:[],split:null,places:{},rx:[],rxc:{}}}
 export class Game{
- constructor(S,o){this.S=S;this.o=o;this.busy=0;this.redo=null;S.coins??=0;S.queue??=[];S.places??={};S.rx??=[];S.rxc??={};S.redo=null;S.combo=null}// o: ask(sys,user,schema,big)|null, change(), image(prompt,kind), legacy[], onEnd(leg)
+ constructor(S,o){this.S=S;this.o=o;this.busy=0;this.redo=null;S.coins??=0;S.queue??=[];S.places??={};S.rx??=[];S.rxc??={};S.redo=null;S.combo=null;S.asking=0}// o: ask(sys,user,schema,big)|null, change(), image(prompt,kind), legacy[], onEnd(leg)
  get heroes(){return this.S.heroes}get combat(){return this.S.combat}set combat(v){this.S.combat=v}
  get cfg(){return{...this.S.cfg,diff:this.S.diff||this.S.cfg.diff}}
  auto(h){return!!(h.ai||h.gone)}
@@ -48,6 +48,7 @@ export class Game{
   if(a.k==='pausepick'&&S.pause)return this.pausePick(a.v);
   if(a.k==='rx'){const n=S.players[uid]?.name;if(!n||!(a.r>=0&&a.r<7)||Date.now()-(this.rxT?.[uid]||0)<450)return;(this.rxT??={})[uid]=Date.now();S.rx=[...S.rx,{id:(S.rx.at(-1)?.id||0)+1,n,r:a.r|0}].slice(-8);const k=n+'|'+(a.r|0);S.rxc[k]=(S.rxc[k]||0)+1;return this.done()}
   if(a.k==='resume'&&host&&S.back)return this.resume(a.v);
+  if(a.k==='ask'&&S.phase==='play'&&!S.back&&!S.prompt?.big)return this.question(uid,mine?h:null,String(a.text||'').trim().slice(0,400));
   if(a.k==='buy'&&S.phase==='end')return this.buy(h,mine,a);
   if(S.pause||S.back)return;
   if(a.k==='sethero'&&S.phase==='play'){if(!this.okHero(a.h)||S.heroes[a.h.id]||this.live().some(x=>x.owner===uid&&(!x.ai||x.ai===2))||this.live().length>5)return;const y=this.seat(uid,a,Math.max(1,...this.live().map(x=>x.lvl)));this.say({k:'sys',text:`${y.name} скоро войдёт в историю.`});S.queue.unshift({join:y.id});return this.flow()}
@@ -86,6 +87,10 @@ export class Game{
   if(a.k==='spell'&&mine&&S.prompt?.k==='act'){const s=SPELLS[a.sp];if(!s||!R.spellsOf(h).includes(a.sp))return;if(s.l){const i=h.slots.findIndex((x,i)=>i>=s.l-1&&x>0);if(i<0)return;h.slots[i]--}if(a.sp==='magearmor')h.mageArmor=1;if(a.sp==='invis')h.invisible=1;this.say({k:'player',who:h.name,hid:h.id,text:`Колдует «${s.n}». ${a.text||''}`.trim()});this.emit({t:'cast',who:h.id,sp:a.sp,text:s.n});return this.enq(h,`колдует «${s.n}» (${s.d}). ${a.text||''}`)}
   if(a.k==='finish'&&host)return this.end();
   }catch(e){console.error(e);this.done()}}
+ // ---------- вопрос мастеру ----------
+ async question(uid,h,q){const S=this.S,who=h?.name||S.players[uid]?.name||'Игрок';if(!q||(S.asking||0)>2)return;S.asking=(S.asking||0)+1;this.say({k:'ask',who,text:q});this.done();
+  const run=async()=>{let r=null;if(this.o.ask)try{r=await this.o.ask(DM.rules(S),DM.askPrompt(S,who,h,q),DM.ASK)}catch(e){console.warn(e)}S.asking=Math.max(0,S.asking-1);const t=String(r?.text||'').trim().slice(0,900)||(this.o.ask?'Не расслышал, спроси ещё раз. Связь с высшими силами шалит.':`Вы сейчас здесь: ${S.scene.place}. ${S.quest?.now?`Цель: ${S.quest.now}.`:''} Подробно отвечать я умею, когда мастером работает нейронка.`);if(r?.fact)S.story.chron.push(('Уточнение: '+r.fact).slice(0,200));if(S.phase==='play')this.say({k:'dm',text:t,q:1});this.done()};
+  return this.askQ=(this.askQ||Promise.resolve()).then(run)}
  // ---------- начало ----------
  async begin(){const S=this.S;S.phase='play';if(S.tut){S.diff='easy';S.story.title='Подвал с крысой';S.story.bible={title:'Подвал с крысой',acts:[]};S.story.t0=Date.now();return this.call({kind:'start'})}S.diff=S.cfg.diff==='ai'?R.pick(['easy','medium','medium','hard']):S.cfg.diff;S.stash.gold=0;this.say({k:'sys',text:'Мастер раскладывает карты…'});return this.call({kind:'bible'})}
  async ask(sys,user,schema,big){return this.o.ask(sys,user,schema,big)}
@@ -141,7 +146,7 @@ export class Game{
   const k=this.face(b.who,null,b.voice==='master'?null:b.voice),f=this.S.faces[k];this.say({k:'npc',who:k,voice:f.voice,vo:f.vo,...base})}
  apply(r){const S=this.S;if(r.scene){const o=S.scene,pl=String(r.scene.place||o.place).slice(0,60),art=DM.ARTS[r.scene.art]?r.scene.art:o.art;const nw=pl!==o.place;this.mapGo(pl,art,r.discover);const intro=(r.intro||[]).filter(x=>x?.text).slice(0,nw&&S.story.turn>1?3:5);
    const kn=nw&&S.story.turn>1?S.places[pl]:null;const en=t=>`${t||DM.ARTEN[art]}${r.scene.night?', at night':''}`;const its=!kn&&(nw||S.story.turn<=1)?intro.map((x,i)=>({text:String(x.text).slice(0,800),img:this.pic(en(x.picture||r.scene.picture),'scene')})):[];
-   S.scene={place:pl,art,mood:r.scene.mood||'calm',night:!!r.scene.night,safe:!!r.scene.safe,sounds:(r.scene.sounds||[]).filter(x=>DM.SOUNDS.includes(x)).slice(0,3),spots:r.spots?.length?r.spots.filter(x=>x?.name).slice(0,7).map(x=>({name:String(x.name).slice(0,40),kind:x.kind||'thing'})):nw?kn?.spots||[]:o.spots||[],img:kn?kn.img:nw?(its.at(-1)?.img||this.pic(en(r.scene.picture),'scene')):o.img,alt:kn?[]:nw?its.map(x=>x.img).filter(Boolean):o.alt||[],seed:kn?kn.seed:nw?R.rnd(9999):o.seed||1};
+   S.scene={place:pl,art,mood:r.scene.mood||'calm',night:!!r.scene.night,safe:!!r.scene.safe,look:nw?String(r.scene.picture||'').slice(0,300):o.look||'',sounds:(r.scene.sounds||[]).filter(x=>DM.SOUNDS.includes(x)).slice(0,3),spots:r.spots?.length?r.spots.filter(x=>x?.name).slice(0,7).map(x=>({name:String(x.name).slice(0,40),kind:x.kind||'thing'})):nw?kn?.spots||[]:o.spots||[],img:kn?kn.img:nw?(its.at(-1)?.img||this.pic(en(r.scene.picture),'scene')):o.img,alt:kn?[]:nw?its.map(x=>x.img).filter(Boolean):o.alt||[],seed:kn?kn.seed:nw?R.rnd(9999):o.seed||1};
    S.places[pl]={img:S.scene.img,art,seed:S.scene.seed,spots:S.scene.spots,night:S.scene.night};{const K0=Object.keys(S.places);if(K0.length>14)delete S.places[K0.find(k=>k!==pl)]}
    for(const f of r.faces||[])if(f?.name&&(r.beats||[]).some(b=>b.who===f.name)){if(!Object.values(S.heroes).some(h=>U.same(h.name,f.name)))this.face(f.name,f.look,f.voice||(r.beats||[]).find(b=>b.who===f.name)?.voice)}
    if(its.length){const ls=its.map(x=>({l:this.say({k:'dm',text:x.text,intro:1},1).id,img:x.img}));this.emit({t:'intro',place:pl,items:ls})}else for(const x of intro)this.beat({text:x.text})}

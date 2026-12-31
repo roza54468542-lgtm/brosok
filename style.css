@@ -103,3 +103,4 @@ button.ava{padding:0;cursor:pointer;min-height:0;box-shadow:none}button.ava:hove
 .cards.c2{grid-template-columns:repeat(2,minmax(0,300px))}.cards.c2>.pan{grid-column:1/-1}.fight .dock .full.say textarea{min-height:46px;height:46px}
 @media(max-width:760px){.cards.c2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .lc{display:flex;flex-direction:column;gap:8px;min-width:0}.lc .acts{flex:1;max-height:144px}.fight .lc .say textarea{min-height:46px;height:46px}
+.modes{align-items:center;gap:6px}.modes .chip{min-height:0;padding:5px 13px;font-size:15px}.chip.q.on{background:#6f8fd0;border-color:#8fb0f0;color:#0d1424}.askb textarea{border-color:#6f8fd0aa;min-height:46px}.askb button.main,.askb button.main:hover{background:#3f5fa6;border-color:#6f8fd0}.ln.ask p{color:#a9c0f0;font-size:.92em}.ln.ask b{color:#8fb0f0}.ln.ans p{border-left:3px solid #6f8fd0;padding-left:12px;color:#d7e2fb}.lc .acts{max-height:112px}
