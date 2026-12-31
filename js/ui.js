@@ -38,7 +38,7 @@ function onState(){const m=P.meta;if(!m)return;if(m.phase==='lobby'){if(scr!=='c
  if(scr!=='game'){scr='game';AU.unlock();bg(m.scene);shown=m.phase==='play'&&lastEv==null&&m.turn<1?0:(P.log||[]).at(-1)?.id||0;app.innerHTML=`<div class="game"><header class="top"></header><aside class="party"></aside><section class="mid"></section><footer class="dock"></footer></div>`;V=null}
  const ev=P.ev||[];if(lastEv==null)lastEv=m.turn<1?0:ev.at(-1)?.id||0;const nw=ev.filter(e=>e.id>lastEv);if(nw.length){lastEv=nw.at(-1).id;Q.push(...nw)}
  if(!busyEv)pump()}
-async function pump(){busyEv=true;if(!V||!P.combat===!!V.combat||!Q.length)snap();render();while(Q.length){const e=Q.shift();try{await play(e)}catch(x){console.warn(x)}}busyEv=false;snap();render()}
+async function pump(){busyEv=true;const first=!V;if(!V||!P.combat===!!V.combat||!Q.length)snap();if(!first&&!P.combat&&!V.combat&&Q.length){/* сначала кубик и рассказ, потом новая сцена */}else render();while(Q.length){const e=Q.shift();try{await play(e)}catch(x){console.warn(x)}}busyEv=false;snap();render()}
 const snap=()=>{if(V?.combat&&!P.combat&&Q.length)return;V={combat:P.combat?JSON.parse(JSON.stringify(P.combat)):null,hp:Object.fromEntries(Object.values(P.heroes||{}).map(h=>[h.id,h.hp]))}};
 // ---------- события боя ----------
 const nm=id=>P.heroes?.[id]?.name||V?.combat?.units[id]?.name||P.combat?.units[id]?.name||'';const el=id=>$(`[data-u="${id}"]`);
@@ -126,7 +126,7 @@ function fightDock(d,C,h,vals){const c=P.combat;let H='';const u=c?.units[h?.id]
    <button class="main" data-a="go" data-h="${x.id}" ${a.off&&!a.quick?'disabled':''}>${a.off&&!a.quick?esc(a.off):a.tg==='foe'?`${a.k==='attack'?'Атаковать':'Применить'}: ${esc(ft?.name||'')}`:'Применить'}</button></div>`}}}
  if(put(d,H))restore(d,vals,null)}
 // ---------- окна ----------
-const modal=h=>{const m=$('#modal');m.innerHTML=`<div role="dialog" aria-modal="true">${h}</div>`;m.hidden=false;paint(m);m.querySelector('button,input,textarea')?.focus({preventScroll:true})};const close=()=>{$('#modal').hidden=true;$('#modal').innerHTML=''};
+const modal=h=>{const m=$('#modal');m.innerHTML=`<div role="dialog" aria-modal="true">${h}</div>`;m.hidden=false;paint(m);(m.querySelector('input:not([type=checkbox]),textarea')||m.querySelector('button'))?.focus({preventScroll:true})};const close=()=>{$('#modal').hidden=true;$('#modal').innerHTML=''};
 const head=t=>`<div class="bar" style="margin:0"><h2>${t}</h2><button data-a="close">Закрыть</button></div>`;
 function sheet(id){const h=P.heroes[id]||my();if(!h)return;const own=h.owner===me,s=priv[h.id],m=P.meta;const lvl=own&&R.canLevel(h,m.cfg.lvl)&&!P.combat;const others=Object.values(P.heroes).filter(x=>x.id!==h.id&&!x.gone&&!x.dead);
  modal(`${head(esc(h.name))}<div class="row" style="align-items:flex-start"><div style="width:130px">${port(h,200).replace('<canvas','<canvas style="width:130px;border-radius:10px"')}</div><div class="grow"><p>${RACES[h.race].n}, ${CLASSES[h.cls].n} ${h.lvl} уровня (${CLASSES[h.cls].sub})</p><p>Здоровье ${h.hp}/${R.maxHp(h)}, КД ${R.armorClass(h)}, костей хитов ${h.hd}/${h.lvl}</p>${m.cfg.lvl==='xp'?`<p>Опыт ${h.xp}${h.lvl<5?` из ${XPL[h.lvl]}`:''}</p>`:''}<p class="dim"><i>${esc(h.lore)}</i></p>${lvl?`<button class="main" data-a="lvl" data-h="${h.id}">Повысить уровень</button>`:''}</div></div>
