@@ -1,7 +1,7 @@
 // Игра на стороне ведущего: единственный источник правды
 import * as K from './combat.js';import * as R from './rules.js';import * as DM from './dm.js';import * as ST from './story.js';
 import {ITEMS,SKILLS,ABIL,SPELLS,CLASSES,RACES,XPL,MON} from './data.js';
-export const CFG={len:'evening',tones:['Юмор и стёб','Эпик'],wish:'',lvl:'story',start:1,death:'soft',diff:'medium',swear:'some',taboo:'',cast:'new',seats:2};
+export const CFG={len:'evening',tones:['Юмор и стёб','Эпик'],wish:'',lvl:'story',start:1,death:'soft',diff:'medium',swear:'some',taboo:'',cast:'new',seats:2,pic:'photo',boss:'Charon'};
 export function fresh(code,host){return{v:1,code,host,phase:'lobby',cfg:{...CFG,tones:[...CFG.tones]},heroes:{},players:{},scene:{place:'',art:'tavern',mood:'calm',night:true,safe:true},log:[],lid:0,ev:[],eid:0,prompt:null,acts:{},combat:null,stash:{gold:0,items:[]},album:[],story:{bible:null,chron:[],turn:0},secrets:{},pause:null,vote:null,ai:''}}
 export class Game{
  constructor(S,o){this.S=S;this.o=o;this.busy=0}// o: ask(sys,user,schema,big)|null, change(), image(prompt,kind), legacy[], onEnd(leg)
@@ -9,12 +9,27 @@ export class Game{
  get cfg(){return{...this.S.cfg,diff:this.S.diff||this.S.cfg.diff}}
  auto(h){return!!(h.ai||h.gone)}
  emit(e){e.id=++this.S.eid;this.S.ev.push(e);if(this.S.ev.length>90)this.S.ev.splice(0,this.S.ev.length-90)}
- say(l){l.id=++this.S.lid;this.S.log.push(l);if(this.S.log.length>160)this.S.log.splice(0,this.S.log.length-160);this.emit({t:'log',l:l.id});return l}
- done(){this.o.change()}
+ say(l,q){l.id=++this.S.lid;this.S.log.push(l);if(this.S.log.length>160)this.S.log.splice(0,this.S.log.length-160);if(!q)this.emit({t:'log',l:l.id});return l}
+ pic(text,kind){if(!text||!this.o.image)return null;const id=R.uid();this.o.image(text,kind,id);return id}
+ done(){if(!this.hold)this.o.change()}
  moment(title,text,who){this.S.album.push({title,text,who:who||null,place:this.S.scene.place,art:this.S.scene.art,img:this.S.scene.img||null,at:Date.now()});if(this.S.album.length>60)this.S.album.shift()}
- flair(k,s,t,label){const a=K.name(this,s),b=t?K.name(this,t):'';const l=this.say({k:'dm',text:ST.flair(k,a,b),flair:1});
-  if(k!=='kill'){this.moment(k==='crit'?`Критический удар: ${a}`:`Единица: ${a}`,l.text,s.kind==='hero'?s.id:t?.id);
-   if(this.o.ask&&s.kind==='hero'&&!this.fl){this.fl=1;const m=this.S.album[this.S.album.length-1];this.o.ask(DM.rules(this.S),`В бою «${this.S.combat?.title}» ${a} (${label}) ${k==='crit'?'выбросил 20 против':'выбросил 1 против'} «${b}». Опиши это одной-двумя смешными фразами до 35 слов. Без цифр.`,DM.FLAIR).then(r=>{if(r?.text){const nl=this.say({k:'dm',text:String(r.text).slice(0,400),flair:1});m.text=nl.text;this.done()}}).catch(()=>{}).finally(()=>setTimeout(()=>this.fl=0,20000))}}}
+ flair(k,s,t){const a=K.name(this,s),b=t?K.name(this,t):'',tx=ST.flair(k,a,b);if(!this.nar)this.say({k:'dm',text:tx});if(k==='kill')return;this.moment(k==='crit'?`Критический удар: ${a}`:`Единица: ${a}`,tx,s.kind==='hero'?s.id:t?.id);(this.fm??=[]).push({m:this.S.album.at(-1),e:this.S.eid,n:this.S.ev.length})}
+ // ---------- реплики к каждому ходу боя ----------
+ async narrate(fn,skip){const S=this.S,c=S.combat,e0=S.eid;if(!c)return fn();const first=c.phase==='fight'?K.cur(this)?.id:null;this.nar=1;this.fm=[];fn();this.nar=0;const ev=S.ev.filter(e=>e.id>e0),segs=[];let g=null;const nm=id=>c.units[id]?K.name(this,c.units[id]):S.heroes[id]?.name||'';
+  const open=(who,i)=>{g={who,i,w:[],foe:c.units[who]?.kind==='foe',hurt:null,kind:''};segs.push(g)};if(first)open(first,0);
+  ev.forEach((e,i)=>{if(e.t==='turn')return open(e.who,i);if(e.t==='foeact'&&(!g||g.who!==e.who||g.w.length))open(e.who,i);if(e.t==='banner'||e.t==='round'||!g)return;g.i=i;
+   if(e.t==='foeact'){g.w.push(`${nm(e.who)} атакует (${e.text}), цель ${nm(e.tgt)}`);g.tgt=e.tgt}
+   else if(e.t==='roll'){if(e.label==='Инициатива')return;if(/Спасбросок/.test(e.label)&&e.who!==g.who)g.w.push(`${nm(e.who)} ${e.ok?'выдерживает':'не выдерживает'}`);else if(e.tgt){if(!g.foe)g.w.push(`${nm(e.who)} бьёт (${e.label}), цель ${nm(e.tgt)}`);g.tgt=e.tgt;if(e.crit)g.w.push('сокрушительный критический удар')}else g.w.push(`${nm(e.who)}, ${e.label}: ${e.ok===false?'не вышло':'получилось'}`);if(e.fumble)g.w.push('выпала единица, позорный провал');g.kind=e.fumble?'fumble':e.crit?'crit':g.kind}
+   else if(e.t==='cast'){g.w.push(`${nm(e.who)} применяет «${e.text}»${e.tgts?.length?', цель '+e.tgts.map(nm).join(', '):''}`);g.kind||='cast';g.tgt??=e.tgts?.[0]}
+   else if(e.t==='miss'){g.w.push('мимо');g.kind||='miss';g.tgt=e.tgt}
+   else if(e.t==='hit'){const u=c.units[e.tgt],mx=u?.kind==='foe'?u.max:S.heroes[e.tgt]?R.maxHp(S.heroes[e.tgt]):1;g.w.push(`${nm(e.tgt)} ${e.hp<=0?'сражён':e.n/mx>.35?'тяжело ранен':'ранен'}`);if(!g.kind||g.kind==='miss'||g.kind==='cast')g.kind='hit';g.tgt=e.tgt;if(u?.kind==='foe'&&e.hp>0&&e.n/mx>.35)g.hurt=e.tgt}
+   else if(e.t==='death'){g.w.push(`${nm(e.tgt)} падает замертво`);g.kind='kill';g.tgt=e.tgt}else if(e.t==='down')g.w.push(`${nm(e.tgt)} падает без сознания`);else if(e.t==='herodeath')g.w.push(`${nm(e.tgt)} погибает`);else if(e.t==='heal'&&e.n){g.w.push(`${nm(e.tgt)} чувствует прилив сил`);g.kind||='heal';g.tgt=e.tgt}});
+  let L=segs.filter((x,i)=>x.w.length&&!(skip&&i===0));const fm=this.fm;for(const x of L)x.txt=x.w.join('; ');if(!L.length)return this.done();const put=(rows)=>{let sh=0;const E=S.ev;L.forEach((x,n)=>{const rs=rows.filter(r=>r.n===n+1);const at=E.indexOf(ev[x.i]);let ins=at<0?E.length:at+1;let li=-1;for(let q=0;q<=x.i;q++)if(ev[q]?.t==='log')li=Math.max(li,S.log.findIndex(l=>l.id===ev[q].l));
+     for(const r of rs.slice(0,2)){const fo=r.who==='foe';const f=fo?c.units[x.foe?x.who:x.hurt]:null;if(fo&&!f)continue;const l={id:++S.lid,k:fo?'npc':'dm',who:fo?f.name:null,voice:fo?(MON[f.base]?.hum?'male':'monster'):'master',text:String(r.text||'').slice(0,240),bt:1};if(fo)l.foe=f.base;if(!l.text)continue;if(li>=0)S.log.splice(++li,0,l);else S.log.push(l);E.splice(ins++,0,{t:'log',l:l.id,id:0});if(!fo)for(const z of fm){const j=ev.findIndex(e=>e.id===z.e);if(j<=x.i&&!z.d){z.m.text=l.text;z.d=1}}}});let id=e0;for(const e of E)if(e.id>e0||e.id===0)e.id=++id;S.eid=Math.max(S.eid,id)};
+  const local=()=>L.flatMap((x,i)=>{const o=[{n:i+1,who:'master',text:ST.blow(x.kind,nm(x.who),nm(x.tgt),x.foe)}];if(x.foe)o.push({n:i+1,who:'foe',text:ST.shout()});return o});
+  if(!this.o.ask){put(local());return this.done()}
+  this.hold=1;this.busy=1;let r=null;try{r=await Promise.race([this.o.ask(`Ты азартный ведущий настольной ролевой игры. Пиши по-русски. ${S.cfg.swear==='yes'?'Крепкое словцо изредка можно.':'Без мата.'}${S.cfg.taboo?` Не касайся тем: ${S.cfg.taboo}.`:''}`,DM.linesPrompt(S,c.title,L),DM.LINES),new Promise(z=>setTimeout(()=>z(null),6500))])}catch{}
+  const rows=(r?.lines||[]).filter(x=>x&&x.text);put(rows.length?rows:local());this.hold=0;if(S.combat===c)this.busy=0;this.done()}
  live(){return Object.values(this.heroes).filter(h=>!h.dead&&!h.gone)}
  humans(){return this.live().filter(h=>!this.auto(h))}
  byName(n){n=(n||'').toLowerCase();return this.live().find(h=>h.name.toLowerCase()===n)||this.live().find(h=>n.includes(h.name.toLowerCase())||h.name.toLowerCase().includes(n)&&n)}
@@ -37,13 +52,16 @@ export class Game{
   if(a.k==='level'&&mine&&!S.combat&&R.canLevel(h,S.cfg.lvl)){R.levelUp(h,a.ch||{});this.say({k:'sys',text:`${h.name} получает ${h.lvl} уровень.`});this.emit({t:'banner',text:`${h.name}: уровень ${h.lvl}`,sub:'',sfx:'win'});return this.done()}
   if(a.k==='item'&&mine)return this.item(h,a);
   if(a.k==='take'&&mine&&!S.combat){const i=S.stash.items.indexOf(a.it);if(i>=0){S.stash.items.splice(i,1);h.inv.push(a.it);this.say({k:'sys',text:`${h.name} забирает: ${ITEMS[a.it].n}.`})}return this.done()}
-  if(a.k==='death'||a.k==='c'){if(!S.combat||!mine||this.busy)return;K.act(this,h,a.k==='death'?{k:'death'}:a.a);return this.done()}
+  if(a.k==='death'||a.k==='c'){if(!S.combat||!mine||this.busy)return;return this.narrate(()=>K.act(this,h,a.k==='death'?{k:'death'}:a.a))}
   if(a.k==='improv'&&mine)return this.improv(h,String(a.text||'').slice(0,300));
   if(S.combat)return;
   if(a.k==='act'&&mine&&S.prompt?.k==='act'&&!h.dead){const t=String(a.text||'').trim().slice(0,600)||'—';S.acts[h.id]=t;if(t!=='—')this.say({k:'player',who:h.name,hid:h.id,text:t});if(this.humans().every(x=>S.acts[x.id])||a.force)return this.resolve();return this.done()}
   if(a.k==='force'&&S.prompt?.k==='act'&&Object.values(S.acts).some(x=>x!=='—'))return this.resolve();
   if(a.k==='roll'&&S.prompt?.k==='check'&&mine){this.check(S.prompt.list.find(c=>c.id===a.id&&c.hero===h.id));return this.afterChecks()}
   if(a.k==='vote'&&S.vote){S.vote.v[uid]=a.i;return this.tally()}
+  if(a.k==='own'&&S.vote&&!['short','long'].includes(S.vote.src)){const t=String(a.text||'').trim().slice(0,400);if(!t)return;const own=new Set(this.humans().map(x=>x.owner));const me=this.humans().find(x=>x.owner===uid);if(!me)return;if(own.size<2){S.vote=null;S.prompt={k:'act'};S.acts[me.id]=t;this.say({k:'player',who:me.name,hid:me.id,text:t});for(const x of this.humans())S.acts[x.id]??='—';return this.resolve()}
+   const i=S.vote.options.length;if(i<8){S.vote.options.push(t.slice(0,140));S.vote.v[uid]=i;this.say({k:'player',who:me.name,hid:me.id,text:`Предлагает своё: ${t}`})}return this.tally()}
+  if(a.k==='travel'&&S.prompt?.k==='act'&&(mine||host)&&this.o.ask){const to=String(a.to||'').slice(0,60),w=S.map?.places.find(p=>p.n===to&&p.known),sp=!w&&(S.scene.spots||[]).some(x=>x.name===to);if(!w&&!sp||w&&S.map.at===w.n)return;S.vote=null;this.say({k:'sys',text:w?`Группа отправляется в путь: ${to}.`:`Группа идёт сюда: ${to}.`});return this.call({kind:'acts',acts:this.live().map(x=>({hero:x.name,text:`идёт: ${to}`})),text:w?`Группа вместе отправилась в место «${to}» (новое место, place назови точно так же). Можно коротко показать дорогу.`:`Группа вместе подходит сюда: «${to}», внутри места «${S.scene.place}». Место прежнее.`})}
   if(a.k==='propose'&&S.prompt?.k==='act'&&!S.vote){const op=(a.options||[]).map(x=>String(x).trim().slice(0,80)).filter(Boolean).slice(0,4);if(op.length>1)this.vote(String(a.q||'Что делаем?').slice(0,120),op,'player');return this.done()}
   if(a.k==='rest'&&S.prompt?.k==='act'&&!S.vote){this.vote(a.long?'Разбить лагерь до утра?':'Сделать привал на час?',['Да','Нет'],a.long?'long':'short');return this.tally(1)}
   if(a.k==='heal'&&mine)return this.healOut(h,a);
@@ -55,13 +73,24 @@ export class Game{
  async ask(sys,user,schema,big){return this.o.ask(sys,user,schema,big)}
  async call(inp){const S=this.S;S.last=inp;this.busy=1;S.prompt={k:'think',big:inp.kind==='bible'};this.done();const off=!this.o.ask||this.offOnce;
   try{if(inp.kind==='bible'){let b=off?ST.bible(S):await this.ask(DM.rules(S),DM.biblePrompt(S,this.o.legacy||[]),DM.BIBLE,true);S.story.bible=b;S.story.title=String(b.title||'Приключение').slice(0,80);S.secrets={};for(const s of b.secrets||[]){const h=this.byName(s.hero);if(h&&s.goal)S.secrets[h.id]={goal:String(s.goal),hint:String(s.hint||''),done:0}}
+     this.mapInit(b.places||[]);S.faces={};for(const h of this.live()){const l=(b.looks||[]).find(x=>this.byName(x.hero)===h)?.look;h.img=this.pic(l||`${h.race} ${h.cls}, fantasy adventurer`,'hero')}
      this.emit({t:'banner',text:S.story.title,sub:'Приключение начинается',sfx:'battle'});this.busy=0;return this.call({kind:'start',text:'Начало истории. Представь мир и место, собери героев вместе и сразу дай крючок.'})}
    if(inp.kind==='legacy'){const r=off?{beats:[],summary:S.story.chron.slice(-3).join('. '),npcs:[],echoes:[],legends:this.live().map(h=>({hero:h.name,legend:h.lore||'герой этой истории'}))}:await this.ask(DM.rules(S),DM.turnPrompt(S,'Игра окончена. Напиши эпилог (beats, 2–4 реплики: что стало с миром и каждым героем). Затем summary истории в 3 фразах, npcs: кто может вернуться, echoes: последствия и внутренние шутки, legends: какой легендой станет каждый герой.'),DM.LEGACY,true);
      for(const b of(r.beats||[]).slice(0,5))this.beat(b);const leg={title:S.story.title,summary:r.summary||'',npcs:r.npcs||[],echoes:r.echoes||[],legends:r.legends||[],album:S.album.slice(-12),at:Date.now(),code:S.code};S.legacy=leg;S.phase='end';S.prompt=null;this.busy=0;this.o.onEnd?.(leg);return this.done()}
    let r=off?ST.turn(S,inp):await this.ask(DM.rules(S),DM.turnPrompt(S,inp.text),DM.TURN);this.offOnce=0;this.busy=0;S.story.turn++;this.apply(r)}
   catch(e){console.warn(e);this.busy=0;S.prompt={k:'error',text:e.message||'Что-то пошло не так.'};this.done()}}
- beat(b){const m=!b.who||/^мастер$/i.test(b.who);this.say({k:m?'dm':'npc',who:m?null:String(b.who).slice(0,40),voice:b.voice||'master',text:String(b.text||'').slice(0,900)})}
- apply(r){const S=this.S;if(r.scene){const o=S.scene;const nw=r.scene.place!==o.place;S.scene={place:String(r.scene.place||o.place).slice(0,60),art:DM.ARTS[r.scene.art]?r.scene.art:o.art,mood:r.scene.mood||'calm',night:!!r.scene.night,safe:!!r.scene.safe,img:nw?null:o.img,seed:nw?R.rnd(9999):o.seed||1};if(nw&&r.scene.picture)this.o.image?.(r.scene.picture,'scene').then(id=>{if(id&&S.scene.place===String(r.scene.place).slice(0,60)){S.scene.img=id;this.done()}}).catch(()=>{})}
+ mapInit(l){const P=[];for(const p of l.slice(0,10))if(p?.name&&!P.some(q=>q.n===p.name))P.push({n:String(p.name).slice(0,60),art:DM.ARTS[p.art]?p.art:'road',x:Math.max(7,Math.min(93,+p.x||R.rnd(86)+7)),y:Math.max(9,Math.min(88,+p.y||R.rnd(78)+9)),known:p.known?1:0});this.S.map={places:P,at:null,path:[]};this.spread()}
+ spread(){const P=this.S.map.places;for(let k=0;k<60;k++)for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){let dx=P[i].x-P[j].x,dy=(P[i].y-P[j].y)*.8;const d=Math.hypot(dx,dy)||.1;if(d<19){if(!dx&&!dy)dx=1;const f=(19-d)/d*.25;const mv=(p,s)=>{p.x=Math.max(8,Math.min(92,p.x+dx*f*s));p.y=Math.max(10,Math.min(87,p.y+dy*f*s))};mv(P[i],1);mv(P[j],-1)}}for(const p of P){p.x=Math.round(p.x*10)/10;p.y=Math.round(p.y*10)/10}}
+ mapGo(name,art,found){const M=this.S.map??={places:[],at:null,path:[]};const lo=x=>x.toLowerCase().replace(/[«»"ё]/g,c=>c==='ё'?'е':'').trim(),f=n=>M.places.find(p=>lo(p.n)===lo(n))||M.places.find(p=>lo(n).length>4&&(lo(p.n).includes(lo(n))||lo(n).includes(lo(p.n))));
+  for(const n of found||[]){const p=f(String(n));if(p)p.known=1;else if(M.places.length<16&&n)M.places.push({n:String(n).slice(0,60),art:'road',x:R.rnd(80)+10,y:R.rnd(70)+12,known:1})}
+  if(name&&name!==this.S.scene.place||!M.at){let p=f(name);if(!p&&name){const o=M.places.find(q=>q.n===M.at)||{x:50,y:50};p={n:name,art,x:Math.max(9,Math.min(91,o.x+R.rnd(40)-20)),y:Math.max(11,Math.min(86,o.y+R.rnd(40)-20)),known:1};M.places.push(p)}if(p){p.known=1;p.art=p.art==='road'?art:p.art;if(M.at&&M.at!==p.n)M.path.push([M.at,p.n]);M.at=p.n;M.path=M.path.slice(-30)}}this.spread()}
+ face(name,look){const S=this.S,k=String(name).slice(0,40);S.faces??={};if(S.faces[k])return;const l=look||(S.story.bible?.npcs||[]).find(n=>n.name===name||k.includes(n.name)||n.name?.includes(k))?.look;if(l||this.o.ask)S.faces[k]={img:this.pic(l||`fantasy villager, medieval clothes, ${DM.ARTEN[S.scene.art]||''}`,'face')}}
+ beat(b){const m=!b.who||/^мастер$/i.test(b.who);this.say({k:m?'dm':'npc',who:m?null:String(b.who).slice(0,40),voice:b.voice||'master',tone:b.tone?String(b.tone).slice(0,60):undefined,text:String(b.text||'').slice(0,900)});if(!m)this.face(b.who)}
+ apply(r){const S=this.S;if(r.scene){const o=S.scene,pl=String(r.scene.place||o.place).slice(0,60),art=DM.ARTS[r.scene.art]?r.scene.art:o.art;const nw=pl!==o.place;this.mapGo(pl,art,r.discover);const intro=(r.intro||[]).filter(x=>x?.text).slice(0,nw&&S.story.turn>1?3:5);
+   const en=t=>`${t||DM.ARTEN[art]}${r.scene.night?', at night':''}`;const its=nw||S.story.turn<=1?intro.map((x,i)=>({text:String(x.text).slice(0,800),img:this.pic(en(x.picture||r.scene.picture),'scene')})):[];
+   S.scene={place:pl,art,mood:r.scene.mood||'calm',night:!!r.scene.night,safe:!!r.scene.safe,sounds:(r.scene.sounds||[]).filter(x=>DM.SOUNDS.includes(x)).slice(0,3),spots:r.spots?.length?r.spots.filter(x=>x?.name).slice(0,7).map(x=>({name:String(x.name).slice(0,40),kind:x.kind||'thing'})):nw?[]:o.spots||[],img:nw?(its.at(-1)?.img||this.pic(en(r.scene.picture),'scene')):o.img,seed:nw?R.rnd(9999):o.seed||1};
+   for(const f of r.faces||[])if(f?.name&&(r.beats||[]).some(b=>b.who===f.name))this.face(f.name,f.look);
+   if(its.length){const ls=its.map(x=>({l:this.say({k:'dm',text:x.text,intro:1},1).id,img:x.img}));this.emit({t:'intro',place:pl,items:ls})}else for(const x of intro)this.beat({text:x.text})}
   for(const b of(r.beats||[]).slice(0,8))if(b?.text)this.beat(b);
   if(r.note)S.story.chron.push(String(r.note).slice(0,240));if(r.moment?.title)this.moment(String(r.moment.title).slice(0,80),String(r.moment.text||''));
   for(const n of r.secretsDone||[]){const h=this.byName(n);const s=h&&S.secrets[h.id];if(s&&!s.done){s.done=1;this.xp(h,.2);this.moment(`Тайная цель: ${h.name}`,s.goal,h.id);this.say({k:'sys',text:`${h.name} загадочно улыбается: тайная цель выполнена.`})}}
@@ -73,7 +102,7 @@ export class Game{
   if(r.ask==='vote'&&r.vote?.options?.length>1){S.prompt={k:'act'};this.vote(String(r.vote.q||'Что делаем?'),r.vote.options.slice(0,4).map(x=>String(x).slice(0,90)),'dm');return this.done()}
   if(r.ask==='end'){S.prompt={k:'finale'};this.done();return this.end()}
   S.prompt={k:'act'};this.done()}
- paint(){const seen={};for(const u of Object.values(this.combat.units))if(u.kind==='foe'&&u.look){const k=u.base+u.look;seen[k]??=this.o.image?.(u.look,'foe');seen[k]?.then?.(id=>{if(id&&this.combat){u.img=id;this.done()}}).catch(()=>{})}}
+ paint(){const seen={};for(const u of Object.values(this.combat.units))if(u.kind==='foe'&&u.look){const k=u.base+u.look;seen[k]??=this.pic(u.look,'foe');u.img=seen[k]}}
  xp(h,part){const L=h.lvl;if(L<5&&this.S.cfg.lvl==='xp')h.xp+=Math.round((XPL[L]-XPL[L-1])*part)}
  award(a){if(!a||a==='none')return;for(const h of this.live()){if(this.S.cfg.lvl==='xp')this.xp(h,{small:.08,big:.2,milestone:.35}[a]||0);else if(a==='milestone'&&h.lvl<5)h.pend=(h.pend||0)+1}this.autoLevel()}
  autoLevel(){for(const h of this.live())if(this.auto(h))while(R.canLevel(h,this.S.cfg.lvl))R.levelUp(h)}
@@ -93,7 +122,7 @@ export class Game{
   this.done()}
  async improv(h,text){const S=this.S,u=K.cur(this);if(!u||u.id!==h.id||!u.t.a||this.busy||!text)return;this.busy=1;S.thinking=1;this.say({k:'player',who:h.name,hid:h.id,text});this.done();const f=K.foes(this);let r;try{r=this.o.ask?await this.ask(DM.rules(S),`Бой «${S.combat.title}», место: ${S.scene.place}. Враги: ${f.map(x=>`${x.name} (${MON[x.base].n})`).join(', ')}. ${h.name} (${CLASSES[h.cls].n}) хочет: «${text}».
 Рассуди честно и щедро к смешным идеям. Назначь одну проверку (skill, dc), цель target (точное имя врага), силу: damage small, medium или big (big только для огромных опасностей окружения). success и fail: по 1–2 живые смешные фразы, без цифр. Если действие невозможно, поставь dc 25.`,DM.RULING):ST.ruling(text,f)}catch{r=ST.ruling(text,f)}
-  this.busy=0;S.thinking=0;if(S.combat&&!S.pause)K.improvise(this,h,text,r);this.done()}
+  this.busy=0;S.thinking=0;if(S.combat&&!S.pause)return this.narrate(()=>K.improvise(this,h,text,r),1);this.done()}
  onCombatEnd(res,c){const S=this.S;const live=this.live();if(res==='win'){if(S.cfg.lvl==='xp'){const n=Math.floor(c.xp/Math.max(1,live.length));for(const h of live)if(h.lvl<5)h.xp+=n;this.say({k:'loot',text:`Опыт каждому: ${n}`})}}
   else for(const h of live){h.hp=1;h.ds=null}
   const fell=Object.values(S.heroes).filter(h=>h.dead&&!h.gone&&c.units[h.id]&&!h.buried);if(S.cfg.death==='soft'&&fell.length)for(const h of fell){h.dead=0;h.hp=1;const p=Math.floor((S.stash.gold+h.gold)/2);S.stash.gold=Math.max(0,S.stash.gold-p);this.say({k:'sys',text:`${h.name} вырван у смерти. Цена: ${p} золота и новый шрам.`})}else for(const h of fell)h.buried=1;
