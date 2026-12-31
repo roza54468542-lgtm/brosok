@@ -100,7 +100,7 @@ export function advOf(g,s,t,o={}){let a=0,d=0;const near=!o.r;
 export const chance=(g,s,t,hit,o={})=>{const adv=advOf(g,s,t,o),h=s.kind==='hero'?hero(g,s):null;const need=ac(g,t)-hit-(C(s,'blessed')?2.5:0);const cm=h&&has(h,'champ')&&!o.spell?19:20;let p=Math.max((21-cm)/20,Math.min(.95,(21-need)/20));if(adv>0)p=1-(1-p)**2;if(adv<0)p=p*p;return Math.round(p*100)};
 // одна атака; возвращает 0 промах, 1 попал, 2 крит
 function strike(g,s,t,o){const h=s.kind==='hero'?hero(g,s):null;const adv=advOf(g,s,t,o);const d=d20(h,adv);const cm=h&&has(h,'champ')&&!o.spell?19:20;let b=0;if(C(s,'blessed'))b+=rnd(4);if(C(s,'baned'))b-=rnd(4);if(h&&C(s,'sacred')&&!o.spell)b+=Math.max(1,hm(h,'cha'));
-  let tot=d.v+o.hit+b,A=ac(g,t);if(h&&h.insp&&d.v!==1&&tot<A&&A-tot<=h.insp){const x=rnd(h.insp);b+=x;tot+=x;h.insp=0;say(g,`Вдохновение барда добавляет ${x}.`)}
+  if(s.st?.hit){b+=s.st.hit}let tot=d.v+o.hit+b,A=ac(g,t);if(h&&h.insp&&d.v!==1&&tot<A&&A-tot<=h.insp){const x=rnd(h.insp);b+=x;tot+=x;h.insp=0;say(g,`Вдохновение барда добавляет ${x}.`)}
   rm(s,'hidden','helped','helpless');if(C(s,'invisible')){rm(s,'invisible')}rm(t,'guided');
   let ok=d.v>=cm||(d.v!==1&&tot>=A);
   if(ok&&d.v<cm&&t.kind==='hero'){const th=hero(g,t);if(R.spellsOf(th).includes('shieldsp')&&th.slots[0]>0&&t.react&&th.tog?.shield!==0&&!incap(t)&&th.hp>0&&tot<A+5){th.slots[0]--;t.react=0;add(t,'mageshield',{till:'start'});ok=false;A+=5;g.emit({t:'cast',who:t.id,sp:'shieldsp',text:'Щит!'})}}
@@ -108,7 +108,7 @@ function strike(g,s,t,o){const h=s.kind==='hero'?hero(g,s):null;const adv=advOf(
   g.emit({t:'roll',who:s.id,tgt:t.id,label:o.label,rolls:d.r,pick:d.v,mod:o.hit+b,total:tot,dc:A,ok,crit:crit?1:0,fumble:d.v===1?1:0,small:s.kind==='foe'?1:0});
   if(!ok){g.emit({t:'miss',tgt:t.id,src:s.id});if(d.v===1)g.flair('fumble',s,t,o.label)}else if(crit)g.flair('crit',s,t,o.label);
   return ok?(crit?2:1):0}
-export function dmg(g,u,n,ty,o={}){let msg='';n=Math.max(0,Math.floor(n));const m=u.kind==='foe'?MON[u.base]:null,h=m?null:hero(g,u);
+export function dmg(g,u,n,ty,o={}){let msg='';if(o.src&&n>0&&g.combat){const k=g.combat.units[o.src];if(k?.st?.dmg&&k!==u&&u.kind==='foe'){n+=roll(k.st.dmg).t;k.st.dmg=null}}n=Math.max(0,Math.floor(n));const m=u.kind==='foe'?MON[u.base]:null,h=m?null:hero(g,u);
   const phys=['slashing','piercing','bludgeoning'].includes(ty);
   if(m){if(m.imm?.includes(ty)){n=0;msg='иммунитет'}else if(m.res?.includes(ty)&&!(phys&&o.magic)){n=Math.floor(n/2);msg='устойчивость'}else if(m.vul?.includes(ty)){n*=2;msg='уязвимость'}if(u.weak===ty&&n){n=Math.ceil(n*1.5);msg='слабое место'}if(ty==='fire'||ty==='acid'||ty==='radiant')u.noregen=1}
   else{if(RACES[h.race].res?.includes(ty)){n=Math.floor(n/2);msg='устойчивость'}if(phys&&C(u,'raging')){n=Math.floor(n/2);msg='ярость'}if(o.atk&&has(h,'uncanny')&&u.react&&h.hp>0&&n>5&&!incap(u)){u.react=0;n=Math.floor(n/2);msg='увернулся'}u.raged=1}
@@ -292,6 +292,8 @@ export function autoHero(g,h){const u=g.combat.units[h.id];const go=a=>act2(g,h,
     if(!a)break;if(a.targets)a.targets=a.targets.slice(0,a.max||1);go(a)}}
 function act2(g,h,a){const n=noNext;noNext=1;try{act(g,h,{k:a.k,w:a.w,sp:a.sp,id:a.id,targets:a.targets})}finally{noNext=n}}
 
+// обычное действие с наградой за описание
+export function stunt(g,h,a,b){const u=cur(g);if(!u||u.id!==h.id)return;if(b.adv>0)add(u,'helped');else if(b.adv<0)add(u,'helpless',{till:'end'});u.st={hit:b.hit||0,dmg:b.dmg||null};act(g,h,a);u.st=null;if(b.adv>0)rm(u,'helped')}
 // переговоры с боссом
 export function parley(g,h,rl){const c=g.combat,u=cur(g);if(!u||u.id!==h.id||!u.t.a||h.hp<=0)return;u.t.a=0;const b=foes(g).find(f=>f.boss);if(!b)return;const sk=['persuasion','deception','intimidation','performance','insight'].includes(rl.skill)?rl.skill:'persuasion',dc=Math.max(10,Math.min(25,(rl.dc||16)-(b.phi?1:0)-(b.hp<b.max/2?1:0)));const d=d20(h,Math.sign(rl.adv||0)),m=R.skillMod(h,sk),ok=d.v===20||d.v!==1&&d.v+m>=dc;
   g.emit({t:'roll',who:u.id,label:'Переговоры',rolls:d.r,pick:d.v,mod:m,total:d.v+m,dc,ok,crit:d.v===20?1:0,fumble:d.v===1?1:0});if(rl.reply||rl.refuse)g.say({k:'npc',who:b.name,voice:b.voice||'monster',foe:b.base,text:ok?rl.reply||rl.refuse:rl.refuse||rl.reply,bt:1});

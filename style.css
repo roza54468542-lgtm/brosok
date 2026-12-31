@@ -99,3 +99,7 @@ button.ava{padding:0;cursor:pointer;min-height:0;box-shadow:none}button.ava:hove
 .nums[hidden]{display:none}
 .det.tx .main{position:static}.det.tx{max-height:none}.det.tx textarea{min-height:64px}
 .card .pbt canvas{aspect-ratio:1}#l1>h3{margin-top:10px}#l1 .card>div{display:flex;flex-direction:column;flex:1}#l1 .card .row{margin-top:auto;padding-top:8px}
+#dip{position:fixed;inset:0;z-index:33;background:#080506;opacity:0;pointer-events:none;transition:opacity .6s}#dip.on{opacity:1}
+.cards.c2{grid-template-columns:repeat(2,minmax(0,300px))}.cards.c2>.pan{grid-column:1/-1}.fight .dock .full.say textarea{min-height:46px;height:46px}
+@media(max-width:760px){.cards.c2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lc{display:flex;flex-direction:column;gap:8px;min-width:0}.lc .acts{flex:1;max-height:144px}.fight .lc .say textarea{min-height:46px;height:46px}
