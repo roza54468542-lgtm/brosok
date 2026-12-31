@@ -61,17 +61,17 @@ export async function geminiPic(key,prompt,ar){for(const m of['gemini-nano-banan
  throw new Error('pic')}
 export const resetPics=()=>{delete off.g};
 // ---------- поставщики ----------
-export const FAST=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-lite-latest','gemini-3.8-flash','gemini-flash-latest'],SMART=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-flash-latest'];
+export const FAST=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-flash-lite-latest','gemini-3.8-flash','gemini-flash-latest'],SMART=['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3.6-flash'];
 const API='https://generativelanguage.googleapis.com/v1beta/models';
 export class AIError extends Error{constructor(m,kind){super(m);this.kind=kind}}
 const cool={};
-export async function gemini(key,sys,user,schema,big,signal){let last;for(const m of big?SMART:FAST){if(cool[m]>Date.now())continue;
-  for(let i=0;i<2;i++){let r;try{r=await fetch(`${API}/${m}:generateContent`,{method:'POST',signal,headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:user}]}],generationConfig:{temperature:1,responseMimeType:'application/json',responseSchema:schema}})})}catch(e){throw new AIError('Нет связи с нейронкой. Проверь интернет или страну: Gemini работает не везде.','net')}
-   if(r.ok){const j=await r.json();const t=(j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');try{return JSON.parse(t)}catch{last=new AIError('Нейронка ответила неразборчиво.','bad');continue}}
+export async function gemini(key,sys,user,schema,big,signal){let last;const L=big?SMART:FAST;if(L.every(m=>cool[m]>Date.now()))for(const m of L)if(cool[m]<Date.now()+3e5)delete cool[m];for(const m of L){if(cool[m]>Date.now())continue;
+  for(let i=0;i<2;i++){let r;try{r=await fetch(`${API}/${m}:generateContent`,{method:'POST',signal:signal||AbortSignal.timeout(big?38000:22000),headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:user}]}],generationConfig:{temperature:1,responseMimeType:'application/json',responseSchema:schema}})})}catch(e){if(e.name==='TimeoutError'){cool[m]=Date.now()+3e5;last=new AIError('Нейронка слишком долго думает. Нажми «Повторить».','busy');break}throw new AIError('Нет связи с нейронкой. Проверь интернет или страну: Gemini работает не везде.','net')}
+   if(r.ok){let j;try{j=await r.json()}catch{last=new AIError('Ответ нейронки оборвался.','bad');continue}const t=(j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');try{return JSON.parse(t)}catch{last=new AIError('Нейронка ответила неразборчиво.','bad');continue}}
    const e=await r.json().catch(()=>({}));const msg=e.error?.message||'';
    if(r.status===429){cool[m]=Date.now()+(/day/i.test(JSON.stringify(e))?36e5:45e3);last=new AIError('Бесплатный лимит нейронки пока исчерпан. Подожди минуту и нажми «Повторить».','limit');break}
    if(r.status===404){cool[m]=Date.now()+864e5;last=new AIError('Модель недоступна.','bad');break}
-   if(r.status>=500){last=new AIError('Нейронка перегружена. Попробуй ещё раз.','busy');await new Promise(z=>setTimeout(z,1500));continue}
+   if(r.status>=500){last=new AIError('Нейронка перегружена. Попробуй ещё раз.','busy');cool[m]=Date.now()+9e4;break}
    throw new AIError(/API key/i.test(msg)?'Ключ Gemini не подошёл. Проверь его в настройках.':'Нейронка отказала: '+msg.slice(0,140),'key')}}
  throw last||new AIError('Бесплатный лимит нейронки исчерпан. Подожди немного.','limit')}
 export async function checkKey(key){const r=await fetch(`${API}?pageSize=1`,{headers:{'x-goog-api-key':key}});return r.ok}
