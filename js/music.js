@@ -41,12 +41,16 @@ const I={
  cluster(o,t,m,d,v){const e=t+d+2,g=C.createGain(),f=bq('lowpass',900,.5);env(g,t,d*.7,.1,2,v*.028);for(const x of[24,25,30])osc('sawtooth',hz(m+x),t,e,Math.random()*20-10).connect(f);f.connect(g).connect(o)},
  drum(o,t,v,lo){const g=C.createGain();env(g,t,.004,.01,lo?.32:.13,v*(lo?.4:.18));const s=C.createOscillator();s.frequency.setValueAtTime(lo?135:240,t);s.frequency.exponentialRampToValueAtTime(lo?58:150,t+.15);s.connect(g);s.start(t);s.stop(t+.5);I.hiss(o,t,v*.1,lo?700:2200,.06);g.connect(o)},
  hiss(o,t,v,f,r){const s=C.createBufferSource(),g=C.createGain();s.buffer=NB;env(g,t,.003,.004,r,v);s.connect(bq('bandpass',f,.9)).connect(g).connect(o);s.start(t,Math.random()*2);s.stop(t+r+.1)}};
-class Player{constructor(k){this.k=k;this.t=TH[k];this.g=C.createGain();this.g.gain.setValueAtTime(.0001,C.currentTime);this.g.gain.linearRampToValueAtTime(1,C.currentTime+3);const w=C.createGain();w.gain.value=.5;this.g.connect(buses.music);this.g.connect(w).connect(rev);this.st=0;this.at=C.currentTime+.15;this.mo=[this.motif(),this.motif(),this.motif()];this.iv=setInterval(()=>this.run(),180);this.run()}
+// у каждого места свой вариант темы: тональность, темп, ход аккордов, инструменты
+const PR=[[0,5,3,4,0,3,6,0],[0,3,0,6,5,3,4,0],[0,6,5,6,0,2,3,4],[0,2,5,3,0,6,4,0],[0,4,5,3,0,4,6,0]];const SW={lute:['harp','lute'],harp:['lute','harp'],flute:['horn','flute','flute'],horn:['flute','horn','horn'],pad:['organ','pad','choir'],organ:['pad','organ'],drone:['sub','drone'],tamb:['drum','tamb']};
+const hs=s=>[...String(s||'')].reduce((a,c)=>(a*33+c.charCodeAt(0))>>>0,5);
+function vary(t,k,seed){let x=hs(seed+k)||1;const r=n=>{x=(x*1103515245+12345)&0x7fffffff;return(x>>8)%n};const o={...t,ins:[...t.ins]};o.root=t.root+r(7)-3;o.bpm=t.bpm*(.92+r(17)/100);if(r(3))o.pr=PR[r(PR.length)].map((c,i)=>i===0?0:c);if(k!=='battle'&&k!=='horror'&&k!=='win'){o.ins=o.ins.map(i=>SW[i]&&r(2)?SW[i][r(SW[i].length)]:i);if(r(3)===0&&!o.ins.includes('bell'))o.ins.push('bell');if(t.bar===8&&r(4)===0)o.bar=6;o.den=Math.max(.1,t.den*(.8+r(5)/10))}o.ins=[...new Set(o.ins)];return o}
+class Player{constructor(k,seed){this.k=k;this.seed=seed||k;this.vn=0;this.t=vary(TH[k],k,this.seed);this.g=C.createGain();this.g.gain.setValueAtTime(.0001,C.currentTime);this.g.gain.linearRampToValueAtTime(1,C.currentTime+3);const w=C.createGain();w.gain.value=.5;this.g.connect(buses.music);this.g.connect(w).connect(rev);this.st=0;this.at=C.currentTime+.15;this.mo=[this.motif(),this.motif(),this.motif()];this.iv=setInterval(()=>this.run(),180);this.run()}
  motif(){const o=[],n=this.t.bar*2;let p=[4,7,2][Math.random()*3|0];for(let i=0;i<n;){const L=[1,1,2,2,3,4][Math.random()*6|0];const l=Math.min(L,n-i);if(i===0||Math.random()<this.t.den+.18)o.push([i,p,l]);p+=[-2,-1,-1,1,1,2][Math.random()*6|0];if(p>11)p-=3;if(p<0)p+=3;i+=l}return o}
  n(d,oc=0){const s=M[this.t.m];const o=Math.floor(d/7);return this.t.root+s[((d%7)+7)%7]+12*(o+oc)}
  run(){const T=this.t,e=30/T.bpm;while(this.at<C.currentTime+.7){this.step(this.at,this.st,e);this.st++;this.at+=e}}
  step(t,s,e){const T=this.t,B=T.bar,i=s%B,b=(s/B)|0,ch=T.pr[b%T.pr.length],G=this.g,has=k=>T.ins.includes(k),L=B*e;
-  if(b%64===0&&i===0&&b)this.mo[2]=this.motif();
+  if(b%32===0&&i===0&&b){this.vn++;const bar=T.bar;this.t={...vary(TH[this.k],this.k,this.seed+this.vn),bar,bpm:T.bpm};this.mo=[this.mo[2],this.motif(),this.motif()]}
   if(i===0){for(const k of['pad','choir','organ'])if(has(k)&&(k!=='choir'||b%2===0||this.k==='battle'))for(const x of[0,2,4])I[k](G,t,this.n(ch+x,k==='choir'?0:k==='organ'?0:0),L*(k==='choir'&&this.k!=='battle'?1.9:1),k==='choir'&&this.k==='battle'?.5:.9);
    if(has('drone'))I.drone(G,t,T.root,L,1);if(has('sub')&&b%2===0)I.sub(G,t,this.n(ch),L*2,.9);if(has('cluster')&&b%3===1)I.cluster(G,t,T.root,L*1.6,1);if(has('bell')&&b%4===(this.k==='horror'?2:0))I.bell(G,t+Math.random()*e*2,this.n(ch+4,1),0,.8)}
   // аккомпанемент
@@ -59,7 +63,7 @@ class Player{constructor(k){this.k=k;this.t=TH[k];this.g=C.createGain();this.g.g
   if(has('war')){const k=[1,0,.5,.7,1,.4,.7,.5];if(k[i])I.drum(G,t,k[i]*1.15,i%4===0||i===3);if(b%8===7&&i>4)I.drum(G,t+e/2,.8,1)}
   if(has('ost')){I.pluckBass?.();I.horn(G,t,this.n(ch+[0,0,4,0,2,0,4,3][i],0),e*.5,i%4===0?.55:.33)}}
  stop(){clearInterval(this.iv);const t=C.currentTime;this.g.gain.cancelScheduledValues(t);this.g.gain.setTargetAtTime(.0001,t,.9);setTimeout(()=>this.g.disconnect(),7000)}}
-let cur=null;export function play(k){if(!C||cur?.k===k)return;cur?.stop();cur=k&&TH[k]?new Player(k):null}export const now=()=>cur?.k;
+let cur=null;export function play(k,seed){if(!C||cur?.k===k&&(cur?.seed===(seed||k)||k==='battle'))return;if(!k&&!cur)return;cur?.stop();cur=k&&TH[k]?new Player(k,seed):null}export const now=()=>cur?.k;
 // ---------- звуки места ----------
 function loop(o,type,f,q,v,lfo){const s=C.createBufferSource();s.buffer=NB;s.loop=true;s.playbackRate.value=.8+Math.random()*.3;const b=bq(type,f,q),g=C.createGain();g.gain.value=v;s.connect(b).connect(g).connect(o);s.start(0,Math.random()*2);const x=[s];if(lfo){const l=C.createOscillator(),lg=C.createGain();l.frequency.value=lfo[0];lg.gain.value=v*lfo[1];l.connect(lg).connect(g.gain);l.start();x.push(l);if(lfo[2]){const h=C.createGain();h.gain.value=lfo[2];l.connect(h).connect(b.frequency)}}return()=>x.forEach(y=>y.stop())}
 function rnd(o,a,b,fn){let live=1,h;const go=()=>{if(!live)return;try{fn(o,C.currentTime+.05)}catch{}h=setTimeout(go,(a+Math.random()*(b-a))*1000)};h=setTimeout(go,Math.random()*a*1000+100);return()=>{live=0;clearTimeout(h)}}
