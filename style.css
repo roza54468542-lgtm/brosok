@@ -56,3 +56,5 @@ input[type=checkbox]{width:20px;min-height:20px;height:20px;accent-color:var(--r
 .pts{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.pts b{font:400 46px/1 Forum,serif;color:var(--gold)}.pts button{margin-left:auto}.pm{display:flex;align-items:center;justify-content:space-between;gap:6px}.pm b{min-width:1.6em;text-align:center}.pm button{width:46px;height:46px;padding:0;font-size:26px;line-height:1;flex:none}
 @media(max-width:760px){.ava{width:54px;height:54px;font-size:26px}.top button{padding:6px 7px}#dice .sum i{font-size:34px}#intro p{bottom:76px;font-size:18px}}
 @media(prefers-reduced-motion:reduce){#meet{opacity:1}}
+
+.dieb button{flex:none;max-width:100%}@media(max-width:760px){.dieb{gap:10px}.dieb button{max-width:62%;font-size:17px;padding:6px 12px 6px 6px;gap:8px;overflow-wrap:anywhere}.dieb canvas{width:56px;height:56px}.top .grow .sm{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
