@@ -97,3 +97,4 @@ button.ava{padding:0;cursor:pointer;min-height:0;box-shadow:none}button.ava:hove
 @media(max-width:760px){#rxb{top:auto;bottom:38vh;translate:none}.coach{flex-wrap:wrap}.split div{flex-basis:140px;min-height:58px}.spare p{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){#rx .fly,#coin i,.fr-fire:after{animation-duration:.01s}}
 .nums[hidden]{display:none}
+.det.tx .main{position:static}.det.tx{max-height:none}.det.tx textarea{min-height:64px}
