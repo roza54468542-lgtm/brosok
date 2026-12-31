@@ -30,17 +30,27 @@ export function balance(heroes,want,diff){ // подгоняет состав п
   // слишком слабо: добавляем
   let guard=0;while(guard++<8&&list.length<Math.max(3,L+2)){const x=list[list.length-1];const t=[...list,{...x,boss:0}];if(cost(t)<=bud*1.1)list=t;else break}
   return list}
-export function start(g,want,o={}){const hs=Object.values(g.heroes).filter(h=>!h.dead&&!h.gone);const list=balance(hs,want,o.diff||g.cfg.diff);
+// босс: самый сильный враг, посильный группе в одиночку; здоровье делится на фазы
+export const TAC=['rage','guard','summon','magic','drain'];
+function bossBase(hs,want,diff){const di={easy:0,medium:1,hard:2}[diff]??1,bud=hs.reduce((s,h)=>s+XPT[h.lvl-1][di],0)*(hs.length<3?.62:.8);const ok=Object.keys(MON).filter(k=>MON[k].xp<=bud&&!MON[k].at.every(a=>a.rec||a.lim));const mx=Math.max(...ok.map(k=>MON[k].xp));if(MON[want]&&MON[want].xp===mx)return want;return R.pick(ok.filter(k=>MON[k].xp===mx))||'bandit'}
+function phase(g,u){const p=u.ph[++u.phi],c=g.combat;u.hp=u.max=u.phHp;u.conds=[];u.noregen=0;if(p.img)u.img=p.img;u.weak=DTYPES[p.weak]?p.weak:null;u.hitB=0;u.dmgB=0;u.ac=u.ac0;u.leech=0;u.boom=0;
+  if(p.tactic==='rage'){u.hitB=1;u.dmgB=2}else if(p.tactic==='guard')u.ac=u.ac0+2;else if(p.tactic==='drain')u.leech=1;else if(p.tactic==='magic')u.boom=1;
+  g.emit({t:'phase',who:u.id,n:u.phi,title:p.title,img:p.img||null,max:u.max,sub:u.weak?`Слабое место: ${DTYPES[u.weak]}`:''});if(p.speech)g.say({k:'npc',who:u.name,voice:u.voice||'monster',foe:u.base,text:p.speech,bt:1});
+  if(p.tactic==='summon'){const n=Math.min(2,Math.max(1,allies(g).length-1)),b=R.pick(Object.keys(MON).filter(k=>MON[k].cr<=.125))||'rat';for(let i=0;i<n;i++){const id='s'+u.phi+i,m=MON[b];c.units[id]={id,kind:'foe',base:b,ab:b,name:`Подручный ${i+1}`,look:'',img:null,hp:m.hp,max:m.hp,ac:m.ac,conds:[],zone:'near',react:1,use:{},ini:u.ini-1,dex:1,seed:rnd(9999)};c.order.splice(c.order.indexOf(u.id)+1+i,0,id);if(c.order.indexOf(id)<=c.idx)c.idx++}say(g,`${u.name} зовёт подручных.`)}}
+export function start(g,want,o={}){const hs=Object.values(g.heroes).filter(h=>!h.dead&&!h.gone&&(!o.only||o.only.includes(h.id)));const df=o.diff||g.cfg.diff;const list=o.boss?[{base:bossBase(hs,o.boss.base,df),ab:MON[o.boss.base]?o.boss.base:undefined,name:o.boss.name,look:o.boss.look,boss:1}]:o.exact?want:balance(hs,want,df);
   const U={},cnt={};for(const h of hs){h.conds=[];U[h.id]={id:h.id,kind:'hero',conds:h.invisible?[{k:'invisible'}]:[],zone:R.weaponStats(h,h.eq.w).r||['wizard','sorcerer','warlock','bard','druid'].includes(h.cls)?'far':'near',react:1,ini:null}}
   const tot={};for(const x of list)tot[x.name||x.skin||MON[x.base].n]=(tot[x.name||x.skin||MON[x.base].n]||0)+1;
-  list.forEach((x,i)=>{const m=MON[x.base],nm=x.name||x.skin||m.n;cnt[nm]=(cnt[nm]||0)+1;const id='f'+i;U[id]={id,kind:'foe',base:x.base,ab:x.ab||x.base,name:tot[nm]>1?`${nm} ${cnt[nm]}`:nm,look:x.look||'',img:x.img||null,hp:m.hp,max:m.hp,ac:m.ac,conds:[],zone:m.at[0].r?'far':'near',react:1,use:{},ini:null,seed:rnd(9999)}});
-  g.combat={round:0,idx:-1,order:[],units:U,phase:'init',title:o.title||'Бой',xp:list.reduce((s,x)=>s+MON[x.base].xp,0),sur:o.surprise||null,log:0};
+  list.forEach((x,i)=>{const m=MON[x.base],nm=x.name||x.skin||m.n;cnt[nm]=(cnt[nm]||0)+1;const id='f'+i;U[id]={id,kind:'foe',base:x.base,ab:x.ab||x.base,name:tot[nm]>1?`${nm} ${cnt[nm]}`:nm,look:x.look||'',img:x.img||null,hp:m.hp,max:m.hp,ac:m.ac,conds:[],zone:m.at[0].r?'far':'near',react:1,use:{},ini:null,seed:rnd(9999)};if(x.boss){const u=U[id],ph=o.boss.phases;u.boss=1;u.ph=ph;u.phi=0;u.ac0=u.ac;u.voice=o.boss.voice;u.phHp=Math.max(8,Math.round(m.hp*(ph.length>2?.62:.8)));u.hp=u.max=u.phHp;u.img=ph[0].img||null;u.weak=DTYPES[ph[0].weak]?ph[0].weak:null}});
+  g.combat={round:0,idx:-1,order:[],units:U,phase:'init',title:o.title||'Бой',xp:list.reduce((s,x)=>s+MON[x.base].xp,0),sur:o.surprise||null,log:0,boss:o.boss?1:0};
   g.emit({t:'banner',text:o.title||'К бою!',sub:'Бросьте инициативу',sfx:'battle'});say(g,`Начинается бой. Враги: ${list.map(x=>x.name||x.skin||MON[x.base].n).join(', ')}.`);
   for(const h of hs)if(g.auto(h))initRoll(g,h.id)}
 export function initRoll(g,id){const c=g.combat,u=c?.units[id];if(!u||c.phase!=='init'||u.ini!=null)return;const h=g.heroes[id];const d=d20(h,0);const m=hm(h,'dex')+(has(h,'jack')?1:0);u.ini=d.v+m;u.dex=h.ab.dex;
   g.emit({t:'roll',who:id,label:'Инициатива',rolls:d.r,pick:d.v,mod:m,total:u.ini});
   if(allies(g).every(x=>x.ini!=null)){const grp={};for(const f of foes(g)){const mm=mod(MON[f.base].s[1]);f.ini=grp[f.base]??=rnd(20)+mm;f.dex=MON[f.base].s[1]}
     c.order=Object.values(c.units).sort((a,b)=>b.ini-a.ini||b.dex-a.dex).map(x=>x.id);c.phase='fight';c.round=1;c.idx=-1;g.emit({t:'banner',text:'Раунд 1',sub:`Первым ходит ${name(g,c.units[c.order[0]])}`});next(g)}}
+// герой прибегает на помощь посреди боя
+export function reinforce(g,h){const c=g.combat;if(!c||c.units[h.id]||c.phase==='end'||h.hp<=0)return;h.conds=[];const u=c.units[h.id]={id:h.id,kind:'hero',conds:[],zone:R.weaponStats(h,h.eq.w).r?'far':'near',react:1,ini:null,dex:h.ab.dex};say(g,`${h.name} прибегает на помощь!`);if(c.phase==='init'){if(g.auto(h))initRoll(g,h.id);return}
+  const d=d20(h,0),m=hm(h,'dex');u.ini=d.v+m;g.emit({t:'roll',who:h.id,label:'Инициатива',rolls:d.r,pick:d.v,mod:m,total:u.ini});let i=c.order.findIndex(x=>c.units[x]&&c.units[x].ini<u.ini);if(i<0)i=c.order.length;c.order.splice(i,0,h.id);if(i<=c.idx)c.idx++}
 export const name=(g,u)=>u.kind==='foe'?u.name:hero(g,u).name;
 export const cur=g=>g.combat&&g.combat.phase==='fight'?g.combat.units[g.combat.order[g.combat.idx]]:null;
 function d20(h,adv,luck=1){const one=()=>{let v=rnd(20);if(v===1&&luck&&h&&RACES[h.race]?.lucky)v=rnd(20);return v};if(!adv){const v=one();return{r:[v],v}}const r=[one(),one()];return{r,v:adv>0?Math.max(...r):Math.min(...r)}}
@@ -71,7 +81,7 @@ function endTurn(g,u){for(const c of [...u.conds]){if(c.sv&&up(g,u)&&!c.act){if(
   if(u.kind==='hero'){const h=hero(g,u);if(C(u,'raging')&&!u.raged){rm(u,'raging');say(g,`Ярость ${h.name} угасает.`)}u.raged=0}}
 export function checkEnd(g){const c=g.combat;if(!c||c.phase!=='fight')return true;if(!foes(g).length){finish(g,'win');return true}if(!allies(g).some(u=>hero(g,u).hp>0||(!hero(g,u).ds?.stable&&g.heroes[u.id].hp<=0&&0))){finish(g,'lose');return true}return false}
 export function finish(g,res){const c=g.combat;if(!c)return;c.phase='end';for(const h of Object.values(g.heroes)){h.conc=null;h.form=null;if(!h.dead&&!h.gone&&h.hp<=0&&res!=='lose'){h.hp=1;h.ds=null}}
-  g.emit({t:'banner',text:res==='win'?'Победа':res==='flee'?'Бой окончен':'Поражение',sub:'',sfx:res==='win'?'win':'lose'});g.onCombatEnd(res,c)}
+  g.emit({t:'banner',text:res==='win'?'Победа':res==='truce'?'Договорились':res==='flee'?'Бой окончен':'Поражение',sub:'',sfx:res==='win'||res==='truce'?'win':'lose'});g.onCombatEnd(res,c)}
 // ---------- броски ----------
 export function save(g,u,ab,dc,label,adv=0){let m,h=null,fail=0;if(u.kind==='foe')m=mod(MON[u.base].s[AB.indexOf(ab)]);else{h=hero(g,u);m=R.saveMod(h,ab);if(ab==='dex'&&has(h,'danger'))adv++;if(h.race==='gnome'&&['int','wis','cha'].includes(ab))adv++}
   if((ab==='str'||ab==='dex')&&(incap(u)&&!C(u,'laughing')&&!C(u,'turned')||(h&&h.hp<=0)))fail=1;if(ab==='dex'&&C(u,'restrained'))adv--;if(ab==='dex'&&C(u,'dodging'))adv++;if(ab==='dex'&&C(u,'hasted'))adv++;
@@ -100,13 +110,14 @@ function strike(g,s,t,o){const h=s.kind==='hero'?hero(g,s):null;const adv=advOf(
   return ok?(crit?2:1):0}
 export function dmg(g,u,n,ty,o={}){let msg='';n=Math.max(0,Math.floor(n));const m=u.kind==='foe'?MON[u.base]:null,h=m?null:hero(g,u);
   const phys=['slashing','piercing','bludgeoning'].includes(ty);
-  if(m){if(m.imm?.includes(ty)){n=0;msg='иммунитет'}else if(m.res?.includes(ty)&&!(phys&&o.magic)){n=Math.floor(n/2);msg='устойчивость'}else if(m.vul?.includes(ty)){n*=2;msg='уязвимость'}if(ty==='fire'||ty==='acid'||ty==='radiant')u.noregen=1}
+  if(m){if(m.imm?.includes(ty)){n=0;msg='иммунитет'}else if(m.res?.includes(ty)&&!(phys&&o.magic)){n=Math.floor(n/2);msg='устойчивость'}else if(m.vul?.includes(ty)){n*=2;msg='уязвимость'}if(u.weak===ty&&n){n=Math.ceil(n*1.5);msg='слабое место'}if(ty==='fire'||ty==='acid'||ty==='radiant')u.noregen=1}
   else{if(RACES[h.race].res?.includes(ty)){n=Math.floor(n/2);msg='устойчивость'}if(phys&&C(u,'raging')){n=Math.floor(n/2);msg='ярость'}if(o.atk&&has(h,'uncanny')&&u.react&&h.hp>0&&n>5&&!incap(u)){u.react=0;n=Math.floor(n/2);msg='увернулся'}u.raged=1}
   if(n>0)rm(u,'asleep');
   let left=n;if(h){if(h.tmp){const x=Math.min(h.tmp,left);h.tmp-=x;left-=x}if(h.form&&left){const x=Math.min(h.form.hp,left);h.form.hp-=x;left-=x;if(h.form.hp<=0){h.form=null;say(g,`${h.name} возвращается в свой облик.`)}}}
   const was=h?h.hp:u.hp;let hp=was-left;
   if(m&&hp<=0&&m.fort&&ty!=='radiant'&&!o.crit&&rnd(20)+mod(m.s[2])>=5+n){hp=1;say(g,`${u.name} должен был упасть, но всё ещё стоит.`)}
   if(h&&hp<=0&&was>0&&h.res.relent){h.res.relent=0;hp=1;say(g,`${h.name} отказывается падать!`)}
+  if(m&&hp<=0&&was>0&&u.ph&&u.phi<u.ph.length-1){g.emit({t:'hit',tgt:u.id,src:o.src,n,ty,crit:o.crit?1:0,hp:1,msg,small:o.small});phase(g,u);return n}
   const over=-hp;hp=Math.max(0,hp);if(h)h.hp=hp;else u.hp=hp;
   g.emit({t:'hit',tgt:u.id,src:o.src,n,ty,crit:o.crit?1:0,hp,msg,small:o.small});
   if(h){if(was<=0&&n>0){h.ds??={s:0,f:0};h.ds.stable=0;h.ds.f+=o.crit?2:1;if(h.ds.f>=3)die(g,u)}
@@ -123,6 +134,7 @@ export function deathSave(g,h){const u=g.combat.units[h.id];if(h.hp>0||h.dead||h
 function foeTurn(g,u){const m=MON[u.base];if(incap(u)){say(g,`${u.name} пропускает ход.`);if(C(u,'turned'))u.zone='far';return}if(C(u,'prone'))rm(u,'prone');
   const hs=()=>allies(g).filter(x=>hero(g,x).hp>0);let T=hs();if(!T.length)return;
   const c=u.conds.find(x=>x.act);if(c&&!T.some(x=>x.zone==='near')||c&&rnd(3)===1){if(save(g,u,c.act,c.dc,'Вырваться'))u.conds=u.conds.filter(x=>x!==c);return}
+  if(u.boom&&rnd(3)>1){const lv=Math.max(...T.map(x=>hero(g,x).lvl)),dc=11+Math.ceil(lv/2);g.emit({t:'foeact',who:u.id,tgt:T[0].id,text:'Волна силы',ty:'force',r:1});for(const t of T){const ok=save(g,t,'dex',dc,'Волна силы');dmg(g,t,roll(`${1+Math.ceil(lv/2)}d6`).t/(ok?2:1),'force',{src:u.id})}return}
   // особые удары
   for(const[i,a]of m.at.entries()){if(a.rec||a.lim){const k='a'+i;const ok=a.lim?(u.use[k]||0)<a.lim:!u.use[k]||rnd(6)>=a.rec;if(!ok)continue;if(a.all&&T.length<2&&a.lim&&rnd(2)===1)continue;u.use[k]=(u.use[k]||0)+1;foeAct(g,u,a,T);if(a.sv||a.only||!m.mu)return}}
   const melee=m.at.filter(a=>!a.r&&!a.rec&&!a.lim),rng=m.at.filter(a=>a.r&&!a.rec&&!a.lim);
@@ -134,8 +146,8 @@ function foeAct(g,u,a,T){const wt=x=>{const h=hero(g,x);return(C(x,'invisible')|
   const ts=a.all?T:[pickT()];g.emit({t:'foeact',who:u.id,tgt:ts[0].id,text:a.n,ty:a.t,r:a.r?1:0});
   if(!a.r){u.zone='near';for(const t of ts)t.zone='near'}
   if(a.only){const base=a.d?roll(a.d).t:0;for(const t of ts){const ok=save(g,t,a.only[0],a.only[1],a.n);if(base&&(!ok||a.half))dmg(g,t,ok?base/2:base,a.t,{src:u.id});if(!ok&&a.cd)add(t,a.cd,{sv:a.only[0],dc:a.only[1],src:u.id})}return}
-  const t=ts[0];const r=strike(g,u,t,{hit:a.h,r:a.r,label:a.n});if(!r)return;let x=roll(a.d,r===2).t;if(MON[u.base].martial&&!u.mrt&&foes(g).some(f=>f!==u)){x+=roll('2d6').t;u.mrt=1}
-  const n=dmg(g,t,x,a.t,{src:u.id,crit:r===2,atk:1});if(a.heal&&n)heal(g,u,n);
+  const t=ts[0];const r=strike(g,u,t,{hit:a.h+(u.hitB||0),r:a.r,label:a.n});if(!r)return;let x=roll(a.d,r===2).t+(u.dmgB||0);if(MON[u.base].martial&&!u.mrt&&foes(g).some(f=>f!==u)){x+=roll('2d6').t;u.mrt=1}
+  const n=dmg(g,t,x,a.t,{src:u.id,crit:r===2,atk:1});if((a.heal||u.leech)&&n)heal(g,u,a.heal?n:Math.ceil(n/2));
   const h=hero(g,t);if(h.hp>0&&a.sv){const[ab,dc,cd,dd,dt]=a.sv;const ok=save(g,t,ab,dc,a.n);if(dd)dmg(g,t,roll(dd).t/(ok?2:1),dt,{src:u.id});if(!ok&&cd)add(t,cd,cd==='paralyzed'?{sv:ab,dc,src:u.id}:cd==='restrained'?{act:'str',dc,src:u.id}:{src:u.id})}
   if(h.hp>0&&C(t,'raging'))t.raged=1;
   if(up(g,t)&&R.spellsOf(h).includes('rebuke')&&t.react&&!incap(t)&&h.tog?.rebuke!==0){const l=h.slots.findIndex(x=>x>0);if(l>=0){h.slots[l]--;t.react=0;g.emit({t:'cast',who:t.id,sp:'rebuke',text:'Адское возмездие!'});const ok=save(g,u,'dex',R.spellDC(h),'Адское возмездие');dmg(g,u,roll(`${2+l}d10`).t/(ok?2:1),'fire',{src:t.id})}}}
@@ -176,6 +188,8 @@ export function actions(g,h){const c=g.combat,u=c.units[h.id],t=u.t||{},L=[];con
   A({k:'help',ic:'help',n:'Помощь',c:'A',tg:'ally',notself:1,how:'Отвлекаешь врага или поднимаешь товарища',ds:'Следующая атака союзника с преимуществом. Если он при смерти, проверка Медицины стабилизирует его'});
   if(u.conds.some(c=>c.act))A({k:'break',ic:'fist',n:'Вырваться',c:'A',how:'Рвёшь путы изо всех сил',ds:'Проверка Силы'});
   A({k:'improv',ic:'idea',n:'Своя идея',c:'A',how:'Опиши словами что угодно: урони люстру, опрокинь стол, соври врагу',ds:'Мастер назначит проверку и последствия'});
+  if(allies(g).some(x=>x!==u&&up(g,x)))A({k:'combo',ic:'help',n:'Вместе',c:'A',how:'Придумайте один приём на двоих: ты подбрасываешь, друг бьёт',ds:'Раз за раунд. Мастер оценит идею, а урон будет больше обычного',off:c.combo===c.round?'уже было в этом раунде':null});
+  if(foes(g).some(f=>f.boss))A({k:'talk',ic:'note',n:'Договориться',c:'A',how:'Предложи боссу сделку, пригрози, уговори или соври',ds:'Проверка с сопротивлением. Удачные слова могут закончить бой'});
   return L}
 // ---------- действия героя ----------
 const spend=(u,c)=>{if(c==='A')u.t.a=0;else if(c==='B')u.t.b=0};
@@ -191,8 +205,9 @@ function weaponHit(g,h,u,t,w,o={}){const near=!w.r;if(near&&!o.stay){u.zone='nea
   if(has(h,'smite')&&near&&h.tog?.smite&&t.hp>0){const l=h.slots.findIndex(s=>s>0);if(l>=0){h.slots[l]--;g.emit({t:'cast',who:u.id,sp:'smite',text:'Божественная кара!'});dmg(g,t,roll(`${2+l+(MON[t.base].und?1:0)}d8`,crit).t,'radiant',{src:u.id,crit})}}
   if(has(h,'stun')&&near&&h.tog?.stun&&h.res.ki>0&&t.hp>0){h.res.ki--;if(!save(g,t,'con',8+pb(h.lvl)+hm(h,'wis'),'Ошеломляющий удар'))add(t,'stunned',{till:'src',src:u.id})}
   return r}
+export function deathDone(g,h){const u=cur(g);if(u?.id===h.id&&(h.hp<=0||h.dead)){endTurn(g,u);next(g)}}
 export function act(g,h,a){const c=g.combat;if(!c)return;if(a.k==='init')return initRoll(g,h.id);const u=cur(g);if(!u||u.id!==h.id)return;
-  if(a.k==='death'){deathSave(g,h);if(h.hp<=0||h.dead){endTurn(g,u);next(g)}return}
+  if(a.k==='death'){deathSave(g,h);if(!a.hold)deathDone(g,h);return}
   if(a.k==='end'){endTurn(g,u);next(g);return}
   if(h.hp<=0)return;const tg=(a.targets||[]).map(i=>c.units[i]).filter(Boolean),t=tg[0];
   const list=actions(g,h),def=list.find(x=>x.k===a.k&&(a.k!=='cast'||x.sp===a.sp)&&(a.k!=='feat'||x.id===a.id)&&(a.k!=='attack'||x.w===a.w));if(!def)return;
@@ -254,11 +269,11 @@ function feat(g,h,u,def,t){const id=def.id;spend(u,def.c);const say1=x=>say(g,x)
   else if(id==='spirit'){const r=strike(g,u,t,{hit:R.castMod(h)+pb(h.lvl),spell:1,label:'Духовное оружие'});if(r)dmg(g,t,roll('1d8',r===2).t+R.castMod(h),'force',{src:u.id,crit:r===2})}
   else if(id==='sorcslot'){h.res.sorc-=2;h.slots[0]++}}
 // Своя идея: мастер (или запасные правила) выдаёт ruling
-export function improvise(g,h,text,rl){const c=g.combat,u=cur(g);if(!u||u.id!==h.id||!u.t.a||h.hp<=0)return;u.t.a=0;const f=foes(g);const t=f.find(x=>x.name.toLowerCase()===(rl.target||'').toLowerCase())||f.find(x=>(rl.target||'').toLowerCase().includes(x.name.toLowerCase().split(' ')[0]))||f[0];
-  let ok=true;const dc=Math.max(5,Math.min(25,rl.dc||12));if(rl.skill){const d=d20(h,Math.sign(rl.adv||0)||(C(u,'poisoned')||C(u,'frightened')?-1:0)),m=R.skillMod(h,rl.skill);ok=d.v===20||d.v!==1&&d.v+m>=dc;g.emit({t:'roll',who:u.id,label:rl.label||'Проверка',rolls:d.r,pick:d.v,mod:m,total:d.v+m,dc,ok,crit:d.v===20?1:0,fumble:d.v===1?1:0});
+export function improvise(g,h,text,rl,o={}){const c=g.combat,u=cur(g);if(!u||u.id!==h.id||!u.t.a||h.hp<=0)return;u.t.a=0;if(o.duo){c.combo=c.round;const v=c.units[o.duo];if(v)v.react=0}const f=foes(g);const low=(rl.target||'').toLowerCase().trim();const fr=!o.duo&&low&&allies(g).find(x=>x!==u&&(hero(g,x).name.toLowerCase()===low||low.length>3&&hero(g,x).name.toLowerCase().includes(low)));const t=fr||f.find(x=>x.name.toLowerCase()===(rl.target||'').toLowerCase())||f.find(x=>(rl.target||'').toLowerCase().includes(x.name.toLowerCase().split(' ')[0]))||f[0];
+  let ok=true;const dc=Math.max(5,Math.min(25,rl.dc||12));if(rl.skill){const d=d20(h,o.duo?1:Math.sign(rl.adv||0)||(C(u,'poisoned')||C(u,'frightened')?-1:0)),m=o.duo?Math.max(R.skillMod(h,rl.skill),R.skillMod(g.heroes[o.duo],rl.skill)):R.skillMod(h,rl.skill);ok=d.v===20||d.v!==1&&d.v+m>=dc;g.emit({t:'roll',who:u.id,label:rl.label||'Проверка',rolls:d.r,pick:d.v,mod:m,total:d.v+m,dc,ok,crit:d.v===20?1:0,fumble:d.v===1?1:0});
     if(d.v===20||d.v===1)g.moment(d.v===20?'Гениальная импровизация':'План был надёжный',`${h.name}: «${text}». ${ok?rl.success:rl.fail}`,u.id)}
   g.say({k:'dm',text:ok?rl.success||'Получилось.':rl.fail||'Не вышло.'});
-  if(ok&&t){const dice={small:'1d10',medium:'2d10',big:'4d10'}[rl.damage];const T=rl.area?f.slice(0,3):[t];if(dice)for(const x of T)dmg(g,x,roll(dice).t,DTYPES[rl.dtype]?rl.dtype:'bludgeoning',{src:u.id});const cd=['prone','restrained','frightened','poisoned','stunned'].includes(rl.condition)?rl.condition:null;if(cd)for(const x of T)if(x.hp>0)add(x,cd,cd==='stunned'?{till:'src',src:u.id}:cd==='restrained'?{act:'str',dc:12}:cd==='prone'?{}:{n:2})
+  if(ok&&t){const dice=fr?{small:'1d4',medium:'1d6',big:'2d6'}[rl.damage]:o.duo?{small:'2d10',medium:'3d10',big:'5d10'}[rl.damage]||'2d10':{small:'1d10',medium:'2d10',big:'4d10'}[rl.damage];const T=rl.area&&!fr?f.slice(0,3):[t];if(dice)for(const x of T)dmg(g,x,roll(dice).t,DTYPES[rl.dtype]?rl.dtype:'bludgeoning',{src:u.id});const cd=['prone','restrained','frightened','poisoned','stunned'].includes(rl.condition)?rl.condition:null;if(cd)for(const x of T)if(x.hp>0)add(x,cd,cd==='stunned'?{till:'src',src:u.id}:cd==='restrained'?{act:'str',dc:12}:cd==='prone'?{}:{n:2})
     if(rl.advantage)add(u,'helped')}
   else if(!ok&&rl.backfire==='prone')add(u,'prone');else if(!ok&&rl.backfire==='damage')dmg(g,u,rnd(6),'bludgeoning',{});
   if(checkEnd(g))return;if(h.hp<=0){endTurn(g,u);next(g)}}
@@ -276,3 +291,9 @@ export function autoHero(g,h){const u=g.combat.units[h.id];const go=a=>act2(g,h,
     if(!a)for(const k of['flurry','bonusfist','frenzy','surge'])if(F(k)){a={...F(k),targets:[f[0].id]};break}
     if(!a)break;if(a.targets)a.targets=a.targets.slice(0,a.max||1);go(a)}}
 function act2(g,h,a){const n=noNext;noNext=1;try{act(g,h,{k:a.k,w:a.w,sp:a.sp,id:a.id,targets:a.targets})}finally{noNext=n}}
+
+// переговоры с боссом
+export function parley(g,h,rl){const c=g.combat,u=cur(g);if(!u||u.id!==h.id||!u.t.a||h.hp<=0)return;u.t.a=0;const b=foes(g).find(f=>f.boss);if(!b)return;const sk=['persuasion','deception','intimidation','performance','insight'].includes(rl.skill)?rl.skill:'persuasion',dc=Math.max(10,Math.min(25,(rl.dc||16)-(b.phi?1:0)-(b.hp<b.max/2?1:0)));const d=d20(h,Math.sign(rl.adv||0)),m=R.skillMod(h,sk),ok=d.v===20||d.v!==1&&d.v+m>=dc;
+  g.emit({t:'roll',who:u.id,label:'Переговоры',rolls:d.r,pick:d.v,mod:m,total:d.v+m,dc,ok,crit:d.v===20?1:0,fumble:d.v===1?1:0});if(rl.reply||rl.refuse)g.say({k:'npc',who:b.name,voice:b.voice||'monster',foe:b.base,text:ok?rl.reply||rl.refuse:rl.refuse||rl.reply,bt:1});
+  if(ok&&(rl.outcome==='truce'||d.v===20)){c.deal=String(rl.terms||rl.reply||'').slice(0,300);return finish(g,'truce')}
+  if(ok&&rl.outcome!=='refuse'){add(b,'frightened',{n:2});say(g,`${b.name} колеблется.`)}else say(g,`${b.name} не согласен.`)}
