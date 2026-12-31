@@ -1,7 +1,7 @@
 // Игра на стороне ведущего: единственный источник правды
 import * as K from './combat.js';import * as R from './rules.js';import * as DM from './dm.js';import * as ST from './story.js';
 import {ITEMS,SKILLS,ABIL,SPELLS,CLASSES,RACES,XPL,MON} from './data.js';
-export const CFG={len:'evening',tones:['Юмор и стёб','Эпик'],wish:'',lvl:'story',start:1,death:'soft',diff:'medium',swear:'some',taboo:'',cast:'new',seats:2,pic:'photo',boss:'Charon'};
+export const CFG={len:'evening',tones:['Юмор и стёб','Эпик'],wish:'',lvl:'story',start:1,death:'soft',diff:'medium',swear:'some',taboo:'',cast:'new',seats:2,pic:'toon',boss:'Charon'};
 export function fresh(code,host){return{v:1,code,host,phase:'lobby',cfg:{...CFG,tones:[...CFG.tones]},heroes:{},players:{},scene:{place:'',art:'tavern',mood:'calm',night:true,safe:true},log:[],lid:0,ev:[],eid:0,prompt:null,acts:{},combat:null,stash:{gold:0,items:[]},album:[],story:{bible:null,chron:[],turn:0},secrets:{},pause:null,vote:null,ai:''}}
 export class Game{
  constructor(S,o){this.S=S;this.o=o;this.busy=0}// o: ask(sys,user,schema,big)|null, change(), image(prompt,kind), legacy[], onEnd(leg)
