@@ -98,3 +98,4 @@ button.ava{padding:0;cursor:pointer;min-height:0;box-shadow:none}button.ava:hove
 @media(prefers-reduced-motion:reduce){#rx .fly,#coin i,.fr-fire:after{animation-duration:.01s}}
 .nums[hidden]{display:none}
 .det.tx .main{position:static}.det.tx{max-height:none}.det.tx textarea{min-height:64px}
+.card .pbt canvas{aspect-ratio:1}#l1>h3{margin-top:10px}#l1 .card>div{display:flex;flex-direction:column;flex:1}#l1 .card .row{margin-top:auto;padding-top:8px}
