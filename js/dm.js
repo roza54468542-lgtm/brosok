@@ -146,7 +146,7 @@ export async function gemini(key,sys,user,schema,big,signal){let last;const L=bi
    if(r.status===429){cool[m]=Date.now()+(/day/i.test(JSON.stringify(e))?36e5:45e3);last=new AIError('Бесплатный лимит нейронки пока исчерпан. Подожди минуту и нажми «Повторить».','limit');break}
    if(r.status===404){cool[m]=Date.now()+864e5;last=new AIError('Модель недоступна.','bad');break}
    if(r.status>=500){last=new AIError('Нейронка перегружена. Попробуй ещё раз.','busy');cool[m]=Date.now()+9e4;break}
-   throw new AIError(/API key/i.test(msg)?'Ключ Gemini не подошёл. Проверь его в настройках.':'Нейронка отказала: '+msg.slice(0,140),'key')}}
+   throw new AIError(/API key/i.test(msg)?'Ключ Gemini не подошёл. Проверь его в настройках.':/credits are depleted|billing/i.test(msg)?'На балансе Gemini закончились деньги. Пополни его в Google AI Studio, раздел Billing, и нажми «Повторить»: игра продолжится с этого места.':'Нейронка отказала: '+msg.slice(0,140),'key')}}
  throw last||new AIError('Бесплатный лимит нейронки исчерпан. Подожди немного.','limit')}
 export async function checkKey(key){const r=await fetch(`${API}?pageSize=1`,{headers:{'x-goog-api-key':key}});return r.ok}
 const shape=s=>s.type==='OBJECT'?'{'+Object.entries(s.properties).map(([k,v])=>`"${k}":${shape(v)}`).join(',')+'}':s.type==='ARRAY'?`[${shape(s.items)}]`:s.enum?s.enum.map(e=>`"${e}"`).join('|'):s.type.toLowerCase();
