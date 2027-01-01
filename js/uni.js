@@ -1,3 +1,4 @@
+import {FOOD} from './seeds.js';
 // Вселенная компании: один мир, сверхцели пирамидой, старые знакомые и память о делах
 export const blank=()=>({rev:0,world:null,sessions:[],chars:[],facts:[],goals:[],regions:[]});
 export const SPAN=l=>4*2**(l-1);// сколько партий держится цель уровня l
@@ -8,9 +9,12 @@ export const top=u=>Math.max(1,...(u.goals||[]).filter(g=>!g.done).map(g=>g.lvl)
 // план на следующую партию: какие цели завести и какие завершить
 export function plan(u){const n=u.sessions.length+1,T=top(u),need=[],fin=[];for(let l=1;l<=T;l++){if(!open(u).some(g=>g.lvl===l))need.push(l);if(n%SPAN(l)===0)fin.push(l)}return{n,need,fin,top:T,i:(n-1)%4+1}}
 export const progress=(u,g)=>{const n=u.sessions.length;return Math.min(SPAN(g.lvl),Math.max(0,n-(g.from||0)+(g.base||0)))};
+// если ни одна партия не доиграна, мир и сверхцели от брошенных попыток не наследуем; «съедобные» цели, к которым ещё не подступались, тоже
+const fd=t=>(String(t||'').match(FOOD)||[]).length;
+export function clean(u,wish){if((wish||'').match(FOOD))return;if(!u.sessions.length){u.world=null;u.goals=[];return}u.goals=u.goals.filter(g=>g.done||g.from<u.sessions.length||!fd(g.goal+' '+g.secret));if(fd(u.world)>1)u.world=null}
 export function brief(u,surprise){const p=plan(u);const L=[];if(u.world)L.push(`ОБЩИЙ МИР всех историй: ${u.world}. Прошлые края: ${u.regions.slice(-12).join(', ')||'нет'}.`);else L.push('Это первая история большого общего мира. Придумай мир, который выдержит десятки историй в разных краях, и опиши его в universe.');
- if(u.sessions.length)L.push('ПРОШЛЫЕ ИСТОРИИ: '+u.sessions.slice(-7).map(s=>`«${s.title}» (${s.region||'где-то'}): ${s.summary}`).join(' | '));
- if(u.facts.length)L.push('МИР ПОМНИТ: '+u.facts.slice(-22).map(f=>f.text).join('; ')+'. Пусть это всплывает к месту: долг просят вернуть, шутку вспоминают, слава идёт впереди.');
+ if(u.sessions.length)L.push('ПРОШЛЫЕ ИСТОРИИ: '+u.sessions.slice(-7).map(s=>fd(s.title+s.summary)>1?`история в краю ${s.region||'где-то'} завершена`:`«${s.title}» (${s.region||'где-то'}): ${s.summary}`).join(' | '));
+ if(u.facts.length)L.push('МИР ПОМНИТ: '+u.facts.filter(f=>!fd(f.text)).slice(-22).map(f=>f.text).join('; ')+'. Пусть это всплывает к месту: долг просят вернуть, шутку вспоминают, слава идёт впереди.');
  if(u.chars.length)L.push(surprise?`ЗНАКОМЫЕ: ${u.chars.filter(c=>c.status!=='dead').slice(-14).map(c=>`${c.name} (${c.role||''}; ${c.bond||''})`).join('; ')}. В этой истории верни одного или двух как сюрприз: впиши в returning точное имя и роль (ally, enemy или meet). Не объявляй их заранее.`:'Старых знакомых сейчас не возвращай, можно лишь упомянуть. returning оставь пустым.');
  const g=open(u);if(g.length)L.push('СВЕРХЦЕЛИ: '+g.map(x=>`уровень ${x.lvl}: ${x.goal} (тайна мастера: ${x.secret})`).join(' | '));
  if(p.need.length)L.push(`Придумай новые сверхцели в goals, уровни: ${p.need.join(', ')}. Уровень 1 тянется 4 партии, каждый следующий вдвое дольше, и цель повыше складывается из двух целей пониже. goal: конкретно, что нужно найти, остановить или доказать. secret: правда, которую герои узнают только в финале.${p.top>1&&p.need.includes(1)?' Новая цель уровня 1 должна быть другой половиной цели уровнем выше.':''}`);
